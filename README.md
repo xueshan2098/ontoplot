@@ -106,3 +106,68 @@ LLM 与 Embedding 的 key 也可写入 `data/llm_config.json`（`api_key`、`bas
 已实现：引擎+领域包解耦、领域包上传与文档上传（docx/pdf/xlsx/md/txt）、多格式文档解析（含 docx 合并单元格 rowspan/colspan 展开）、领域无关抽取（支持任意多根实体 + 任意深度父子/孙级嵌套 + 子表外键拆分）、OWL 生成（含类层级/逆属性/类型化字面量）、SHACL 形状与 pyshacl 校验、SPARQL（可选 RDFS 推理）、SWRL 规则序列化、外置推理机（HermiT/Pellet/ELK）、本体可视化编辑、校验报告（覆盖率+冲突消歧）、金标对齐评估与 F1 打分（schema 对齐 + 属性覆盖 + 产出 + 综合分）、向量语义检索（无 key 本地降级）、概念/图检索、文档自动建模（无领域包时从文档归纳草案 schema，含表头聚类与主键推断）、标定列全局最优匹配与 F1 闭环、LLM 自动生成领域包（分块两阶段：逐块候选 → 跨块合并，含重试/温度/多采样/few-shot/提示词模板配置与出处强制）、LLM 实例（ABox）语义抽取（规则抽取失败时 opt-in 兜底，需配置 LLM key）、人工复核工作流（候选生成 → 逐项审核 → 通过落包 / 拒绝）、Vue 工作台。
 
 待完善：无（当前 MVP 功能清单已全部落地）。
+
+## Git 版本管理
+
+### 首次使用
+
+仓库已用 `main` 分支初始化并完成首次提交。若尚未配置提交者身份：
+
+```powershell
+cd D:\APP\dgpp004
+git config user.name "你的名字"
+git config user.email "你的邮箱"
+```
+
+如需全局生效，把 `git config` 换成 `git config --global`。
+
+### 日常提交流程
+
+```powershell
+git status                      # 查看改动
+git add -A                      # 暂存全部改动（或 git add <文件>）
+git commit -m "类型: 说明"      # 提交
+```
+
+查看历史与差异：
+
+```powershell
+git log --oneline               # 提交历史
+git diff                        # 未暂存的差异
+git diff --cached               # 已暂存、未提交的差异
+```
+
+### 提交规范
+
+提交信息用一句话，格式 `类型: 说明`。
+
+| 类型 | 用途 |
+|---|---|
+| `feat` | 新功能 |
+| `fix` | 修复问题 |
+| `refactor` | 重构（不改变行为） |
+| `docs` | 文档 |
+| `test` | 测试 |
+| `chore` | 配置、依赖、构建等杂项 |
+
+示例：
+
+```text
+feat: 本体语义浏览增加搜索与分页
+fix: 规则/动作编号按升序排列
+refactor: fields 键统一改为 attributes
+docs: 补充 Git 使用说明
+```
+
+### 已忽略的内容
+
+`.gitignore` 已排除以下内容，不会进入版本库：
+
+- `.env`（含 LLM / Embedding 密钥）
+- `data/llm_config*.json`（可能含密钥的运行时配置）
+- `backend/output/`（生成产物）
+- `data/packages/`、`data/uploads/`、`data/candidates/`、`data/package_versions/`
+- `frontend/node_modules/`、`frontend/dist/`
+- Python 缓存、IDE 配置等
+
+密钥请始终放在 `.env` 或环境变量中，不要提交到仓库。
