@@ -1,0 +1,38 @@
+# 环境变量与密钥（不要提交）
+.env
+.env.*
+!.env.example
+
+# 可能包含密钥的运行时配置
+data/llm_config.json
+data/llm_config*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 前端依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# 生成产物
+backend/output/
+
+# 领域数据（上传文档、生成的包、候选、版本）
+data/uploads/
+data/packages/
+data/candidates/
+data/package_versions/
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Codex 本地状态
+.codex/

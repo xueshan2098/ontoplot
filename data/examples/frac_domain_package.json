@@ -1,0 +1,1280 @@
+{
+  "id": "frac",
+  "name": "压裂全周期",
+  "ontology_iri": "https://example.org/ont/frac",
+  "prefix": "frac",
+  "description": "压裂施工领域：压前/压中/压后全周期本体（含井、段、射孔、施工参数与业务规则/动作）。",
+  "schema": {
+    "classes": [
+      {
+        "iri": "frac:WellInfo",
+        "zh": "井基本信息",
+        "phase": "压前",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "井号、套管钢级、壁厚",
+        "set_way": "合并",
+        "reason": "三个属性描述同一对象（井）的固有属性，全井唯一，不随段变化"
+      },
+      {
+        "iri": "frac:SegmentInfo",
+        "zh": "段信息",
+        "phase": "压前",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "压裂段号、顶深、底深、段长、桥塞下深、射孔簇数、孔数、孔密、簇间距",
+        "set_way": "合并",
+        "reason": "所有属性描述同一对象（压裂段）的空间几何与射孔工艺，共同构成\"段\"的完整信息"
+      },
+      {
+        "iri": "frac:GeologicalConstraint",
+        "zh": "地质约束",
+        "phase": "压前",
+        "layer": "建模语义层",
+        "source_iris": [
+          "frac:LogData",
+          "frac:ReservoirGeologyData"
+        ],
+        "attribute_items": "声波时差、密度、自然伽马、井径、孔隙度、渗透率、含水饱和度、TOC、S1",
+        "set_way": "合并",
+        "reason": "9个属性共同服务压前储层评价与选层，其中 S1 为储层地质实测参数，用于补充储层含油性和可动烃潜力约束"
+      },
+      {
+        "iri": "frac:RockMechanicsParam",
+        "zh": "岩石力学与地应力参数",
+        "phase": "压前",
+        "layer": "建模语义层",
+        "source_iris": [
+          "frac:LogData"
+        ],
+        "attribute_items": "杨氏模量、泊松比、脆性指数、水平最小主应力、水平最大主应力",
+        "set_way": "合并",
+        "reason": "来源相同，业务上共同决定“可压裂性”"
+      },
+      {
+        "iri": "frac:Displacement",
+        "zh": "排量",
+        "phase": "压中",
+        "layer": "建模语义层",
+        "source_iris": [
+          "frac:CurveData"
+        ],
+        "attribute_items": "排量",
+        "set_way": "拆",
+        "reason": "独立曲线参数，反映施工强度，需单独查询"
+      },
+      {
+        "iri": "frac:Pressure",
+        "zh": "泵压",
+        "phase": "压中",
+        "layer": "建模语义层",
+        "source_iris": [
+          "frac:CurveData"
+        ],
+        "attribute_items": "泵压",
+        "set_way": "拆",
+        "reason": "独立曲线参数，反映地层响应，需单独查询"
+      },
+      {
+        "iri": "frac:SandRatio",
+        "zh": "砂比",
+        "phase": "压中",
+        "layer": "建模语义层",
+        "source_iris": [
+          "frac:CurveData"
+        ],
+        "attribute_items": "砂浓度",
+        "set_way": "拆",
+        "reason": "独立曲线参数，反映携砂能力，需单独查询"
+      },
+      {
+        "iri": "frac:ShutInPressure",
+        "zh": "停泵压力",
+        "phase": "压中",
+        "layer": "建模语义层",
+        "source_iris": [
+          "frac:CurveData"
+        ],
+        "attribute_items": "停泵压力",
+        "set_way": "拆",
+        "reason": "瞬时点值，不是连续曲线，与泵压性质不同"
+      },
+      {
+        "iri": "frac:ConstructionSummary",
+        "zh": "施工总结参数",
+        "phase": "压中",
+        "layer": "建模语义层",
+        "source_iris": [
+          "frac:CurveData"
+        ],
+        "attribute_items": "支撑剂总量、入地净液量、入地总量、用液强度、加砂强度、返排液量、返排率",
+        "set_way": "合并",
+        "reason": "7个属性都是施工结束后的累计汇总值，同一数据形态、同一业务用途"
+      },
+      {
+        "iri": "frac:FractureMorphologyParam",
+        "zh": "裂缝形态参数",
+        "phase": "压中→压后",
+        "layer": "建模语义层",
+        "source_iris": [
+          "frac:FractureData"
+        ],
+        "attribute_items": "缝高、缝长、缝宽、方位、改造体积",
+        "set_way": "合并",
+        "reason": "五个属性都描述裂缝几何形态，业务上一起评价"
+      },
+      {
+        "iri": "frac:ProductivityParam",
+        "zh": "产能评价参数",
+        "phase": "压后",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "劈分产量",
+        "set_way": "保持独立",
+        "reason": "唯一目标变量，需独立标识"
+      },
+      {
+        "iri": "frac:FracturingEffectEvaluation",
+        "zh": "压裂效果评价",
+        "phase": "压中→压后",
+        "layer": "业务评价层",
+        "source_iris": [
+          "frac:FractureMorphologyParam",
+          "frac:ProductivityParam"
+        ],
+        "attribute_items": "缝高、缝长、缝宽、方位、改造体积、劈分产量",
+        "set_way": "派生",
+        "reason": "基于裂缝形态和产量结果，对压裂改造效果进行业务评价"
+      },
+      {
+        "iri": "frac:AbnormalDiagnosis",
+        "zh": "异常诊断",
+        "phase": "压中→压后",
+        "layer": "业务评价层",
+        "source_iris": [
+          "frac:Displacement",
+          "frac:Pressure",
+          "frac:SandRatio",
+          "frac:ShutInPressure",
+          "frac:ConstructionSummary"
+        ],
+        "attribute_items": "排量、泵压、砂浓度、停泵压力、支撑剂总量、入地净液量、入地总量、用液强度、加砂强度",
+        "set_way": "派生",
+        "reason": "基于施工过程与施工结果特征，对异常工况进行业务诊断"
+      },
+      {
+        "iri": "frac:FlowbackEffectEvaluation",
+        "zh": "返排效果评价",
+        "phase": "压后",
+        "layer": "业务评价层",
+        "source_iris": [
+          "frac:ConstructionSummary"
+        ],
+        "attribute_items": "返排液量、返排率",
+        "set_way": "派生",
+        "reason": "返排液量和返排率均为压后施工结果汇总指标，可用于评价返排控制效果和井筒清理效果"
+      },
+      {
+        "iri": "frac:ImprovementRecommendation",
+        "zh": "改进措施建议",
+        "phase": "全周期",
+        "layer": "业务评价层",
+        "source_iris": [
+          "frac:GeologicalConstraint",
+          "frac:RockMechanicsParam",
+          "frac:Displacement",
+          "frac:Pressure",
+          "frac:SandRatio",
+          "frac:ConstructionSummary",
+          "frac:FractureMorphologyParam",
+          "frac:ProductivityParam"
+        ],
+        "attribute_items": "孔隙度、渗透率、TOC、S1、杨氏模量、泊松比、脆性指数、水平最小主应力、水平最大主应力、排量、泵压、砂浓度、用液强度、加砂强度、改造体积、劈分产量",
+        "set_way": "映射",
+        "reason": "基于地质条件、施工表现和压后效果形成优化建议"
+      },
+      {
+        "iri": "frac:ComprehensiveEvaluation",
+        "zh": "综合评价",
+        "phase": "全周期",
+        "layer": "业务评价层",
+        "source_iris": [
+          "frac:GeologicalConstraint",
+          "frac:RockMechanicsParam",
+          "frac:ConstructionSummary",
+          "frac:FractureMorphologyParam",
+          "frac:ProductivityParam"
+        ],
+        "attribute_items": "声波时差、密度、自然伽马、井径、孔隙度、渗透率、含水饱和度、TOC、S1、杨氏模量、泊松比、脆性指数、水平最小主应力、水平最大主应力、支撑剂总量、入地净液量、入地总量、用液强度、加砂强度、缝高、缝长、缝宽、方位、改造体积、劈分产量",
+        "set_way": "派生",
+        "reason": "面向业务决策的汇总结论层，对地质、施工、裂缝与产量结果进行综合解释"
+      },
+      {
+        "iri": "frac:LogData",
+        "zh": "测井解释数据",
+        "phase": "压前",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "",
+        "set_way": "",
+        "reason": "测井曲线解释得到的储层物性、岩石力学和地应力参数"
+      },
+      {
+        "iri": "frac:ReservoirGeologyData",
+        "zh": "储层地质数据",
+        "phase": "压前",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "",
+        "set_way": "",
+        "reason": "岩心/岩屑实验分析得到的储层地质与地球化学参数"
+      },
+      {
+        "iri": "frac:CurveData",
+        "zh": "施工曲线数据",
+        "phase": "压中",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "",
+        "set_way": "",
+        "reason": "压裂施工过程中实时采集的工程曲线数据"
+      },
+      {
+        "iri": "frac:FractureData",
+        "zh": "高频压力监测解释成果数据",
+        "phase": "压中→压后",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "",
+        "set_way": "",
+        "reason": "高频压力监测或裂缝诊断解释得到的裂缝几何形态参数"
+      }
+    ],
+    "attributes": [
+      {
+        "code": "well_id",
+        "name": "井号",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "frac:WellInfo",
+        "phase": "压前",
+        "role": "主键",
+        "extract_rule": "从原始井名提取并标准化井号，作为井级主键；与井基础数据做一致性校核后入模。",
+        "is_key": true
+      },
+      {
+        "code": "casing_grade",
+        "name": "套管钢级",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "frac:WellInfo",
+        "phase": "压前",
+        "role": "井筒属性",
+        "extract_rule": "直接取油层套管钢级，作为该井生产套管的固有属性；同井多段共享同一取值。",
+        "is_key": false
+      },
+      {
+        "code": "casing_thickness",
+        "name": "壁厚",
+        "unit": "mm",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:WellInfo",
+        "phase": "压前",
+        "role": "井筒属性",
+        "extract_rule": "直接取油层套管壁厚，作为该井生产套管的固有属性；同井多段共享同一取值。",
+        "is_key": false
+      },
+      {
+        "code": "stage_no",
+        "name": "压裂段号",
+        "unit": "-",
+        "datatype": "xsd:integer",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "段空间信息",
+        "extract_rule": "按井内压裂施工段序号直接取值，作为压裂段主键。",
+        "is_key": true
+      },
+      {
+        "code": "top_depth",
+        "name": "顶深",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "段空间信息",
+        "extract_rule": "按井号+压裂段号取顶深实际施工值，即表中位于“实际（按阶段算）”区域、列名包含“顶深”的列；无实际值则取设计值；均缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "bottom_depth",
+        "name": "底深",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "段空间信息",
+        "extract_rule": "按井号+压裂段号取底深实际施工值，即表中位于“实际（按阶段算）”区域、列名包含“底深”的列；无实际值则取设计值；均缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "stage_length",
+        "name": "段长",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "段空间信息",
+        "extract_rule": "按井号+压裂段号取段长实际施工值，即表中位于“实际（按阶段算）”区域、列名包含“段长”的列；若无实际值则取位于“设计值”区域、列名包含“段长”的列；实际值和设计值均缺失时置空。注意：直接取该列单元格中已存储的数值，不要重新计算，不要用顶深/底深去推算。”",
+        "is_key": false
+      },
+      {
+        "code": "casing_depth",
+        "name": "下深",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "段空间信息",
+        "extract_rule": "按井号+压裂段号取桥塞下深；优先取实际施工值，缺失时用设计值补齐；实际值和设计值均缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "cluster_count",
+        "name": "射孔簇数",
+        "unit": "簇",
+        "datatype": "xsd:integer",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "射孔参数",
+        "extract_rule": "按井号+压裂段号直接取射孔簇数；优先取实际施工值，缺失时用设计值补齐；实际值和设计值均缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "hole_count",
+        "name": "孔数",
+        "unit": "个",
+        "datatype": "xsd:integer",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "射孔参数",
+        "extract_rule": "按井号+压裂段号直接取单簇孔数；优先取实际施工值，缺失时用设计值补齐；实际值和设计值均缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "hole_density",
+        "name": "孔密",
+        "unit": "孔/m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "射孔参数",
+        "extract_rule": "按井号+压裂段号直接取孔密；优先取实际施工值，缺失时用设计值补齐；实际值和设计值均缺失时按孔数÷段长计算复核；孔数或段长缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "cluster_spacing",
+        "name": "簇间距",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:SegmentInfo",
+        "phase": "压前",
+        "role": "射孔参数",
+        "extract_rule": "按井号+压裂段号取簇间距实际施工值，即表中位于“实际（按阶段算）”区域、列名包含“簇间距”或“平均簇间距”的列；无实际值则取设计值；实际值和设计值均缺失时按段长÷(簇数−1)计算；段长或簇数缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "ac",
+        "name": "声波时差",
+        "unit": "μs/m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取LAS文件，先用脚本标准化曲线名（去除 :、. 并统一转大写），再识别深度曲线 DEPT/DEPTH 建立深度索引；按井号+压裂段顶深/底深截取段区间后做段级聚合；对 AC/DT 声波时差曲线过滤 -999.250、0、NaN 等异常值后，取算术平均值（AVG）作为该段特征值。",
+        "is_key": false
+      },
+      {
+        "code": "den",
+        "name": "密度",
+        "unit": "g/cm³",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取LAS文件，标准化曲线名并建立深度索引；按井号+压裂段顶深/底深截取段区间后做段级聚合；对 DEN/RHOB 密度曲线过滤异常值后，取算术平均值（AVG）作为该段特征值。",
+        "is_key": false
+      },
+      {
+        "code": "gr",
+        "name": "自然伽马",
+        "unit": "API",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取LAS文件，标准化曲线名并建立深度索引；按井号+压裂段顶深/底深截取段区间后做段级聚合；对 GR 自然伽马曲线过滤 -999.250、0、NaN 等异常值后，取算术平均值（AVG）作为该段特征值。",
+        "is_key": false
+      },
+      {
+        "code": "cal",
+        "name": "井径",
+        "unit": "mm",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取LAS文件，标准化曲线名并建立深度索引；按井号+压裂段顶深/底深截取段区间后做段级聚合；对 CAL 井径曲线过滤异常值后，取算术平均值（AVG）作为该段特征值。",
+        "is_key": false
+      },
+      {
+        "code": "por",
+        "name": "孔隙度",
+        "unit": "%",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取LAS文件，标准化曲线名并建立深度索引；按井号+压裂段顶深/底深截取段区间后做段级聚合；对 POR/PHIT 孔隙度曲线过滤异常值后，取算术平均值（AVG）作为该段特征值。",
+        "is_key": false
+      },
+      {
+        "code": "perm",
+        "name": "渗透率",
+        "unit": "mD",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取LAS文件，标准化曲线名并建立深度索引；按井号+压裂段顶深/底深截取段区间后做段级聚合；对 PERM 渗透率曲线过滤异常值后，取算术平均值（AVG）作为该段特征值。",
+        "is_key": false
+      },
+      {
+        "code": "sw",
+        "name": "含水饱和度",
+        "unit": "%",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取LAS文件，标准化曲线名并建立深度索引；按井号+压裂段顶深/底深截取段区间后做段级聚合；对 SW 含水饱和度曲线过滤异常值后，取算术平均值（AVG）作为该段特征值。",
+        "is_key": false
+      },
+      {
+        "code": "toc",
+        "name": "TOC",
+        "unit": "%",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取LAS文件，先用脚本标准化曲线名（去除 ':'、'.' 并转大写），再识别深度曲线(DEPT/DEPTH)建立深度索引；按井号+压裂段顶深/底深截取段区间后做段级聚合。并过滤 -999.250、0、NaN 等异常值后再聚合。 当前属性对应 TOC 曲线。",
+        "is_key": false
+      },
+      {
+        "code": "s1",
+        "name": "S1",
+        "unit": "mg/g",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:GeologicalConstraint",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "按井号+段号或深度归段后直接取 S1 实测值；若来源为点样数据，则先按段顶底深聚合为段级代表值。",
+        "is_key": false
+      },
+      {
+        "code": "ym",
+        "name": "杨氏模量",
+        "unit": "MPa",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:RockMechanicsParam",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取测井解释成果表，按井号+压裂段号匹配段级结果；若为曲线型解释数据，则先按顶深/底深归段，再对有效样点取平均值。",
+        "is_key": false
+      },
+      {
+        "code": "pr",
+        "name": "泊松比",
+        "unit": "-",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:RockMechanicsParam",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取测井解释成果表，按井号+压裂段号匹配段级结果；若为曲线型解释数据，则先按顶深/底深归段，再对有效样点取平均值。",
+        "is_key": false
+      },
+      {
+        "code": "bi",
+        "name": "脆性指数",
+        "unit": "%",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:RockMechanicsParam",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取测井解释成果表，按井号+压裂段号匹配段级结果；若为曲线型解释数据，则先按顶深/底深归段，再对有效样点取平均值。",
+        "is_key": false
+      },
+      {
+        "code": "sigma_h_min",
+        "name": "水平最小主应力",
+        "unit": "MPa",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:RockMechanicsParam",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取测井解释成果表，按井号+压裂段号匹配段级结果；若为曲线型解释数据，则先按顶深/底深归段，再对有效样点取平均值。",
+        "is_key": false
+      },
+      {
+        "code": "sigma_h_max",
+        "name": "水平最大主应力",
+        "unit": "MPa",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:RockMechanicsParam",
+        "phase": "压前",
+        "role": "输入特征",
+        "extract_rule": "读取测井解释成果表，按井号+压裂段号匹配段级结果；若为曲线型解释数据，则先按顶深/底深归段，再对有效样点取平均值。",
+        "is_key": false
+      },
+      {
+        "code": "fluid_rate",
+        "name": "排量",
+        "unit": "m³/min",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:Displacement",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按井号+压裂段号取排量实际施工值，即表中位于“实际（按阶段算）”区域、列名包含“施工排量”的列；若为低值/高值两列则取均值；缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "pump_pressure",
+        "name": "泵压",
+        "unit": "MPa",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:Pressure",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按井号+压裂段号取泵压实际施工值，即表中位于“实际（按阶段算）”区域、列名包含“施工压力”的列；若为低值/高值两列则取均值；缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "sand_conc",
+        "name": "砂浓度",
+        "unit": "%",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:SandRatio",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按井号+压裂段号直接取砂浓度实际施工值；若无实际值则用砂比值×砂子密度计算补充；实际值和计算值均缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "total_proppant",
+        "name": "支撑剂总量",
+        "unit": "m³",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ConstructionSummary",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按井号+压裂段号取支撑剂总量实际施工值，即表中标有“总砂量”且位于“实际（按阶段算）”区域的列；若无实际值则取标有“总砂量”且位于“设计值”区域的列；实际值和设计值均缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "net_fluid",
+        "name": "入地净液量",
+        "unit": "m³",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ConstructionSummary",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按井号+压裂段号取入地净液量实际施工值，即表中 标有“总液量”且位于“实际（按阶段算）”区域 的列；若无实际值则取 标有“总液量”且位于“设计值”区域 的列；实际值和设计值均缺失时置空。注意：表格中‘设计值’区域也有一个‘总液量’列，但不要取那个，只取‘实际（按阶段算）’区域下的。如果实际区域该列无值，再回退取设计值区域的。”",
+        "is_key": false
+      },
+      {
+        "code": "total_fluid",
+        "name": "入地总量",
+        "unit": "m³",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ConstructionSummary",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按井号+压裂段号对支撑剂总量（总砂量）+入地净液量（总液量）计算；支撑剂总量或入地净液量缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "fluid_intensity",
+        "name": "用液强度",
+        "unit": "m³/m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ConstructionSummary",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按压裂段号，由入地净液量（总液量）÷段长计算；入地净液量或段长缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "prop_intensity",
+        "name": "加砂强度",
+        "unit": "m³/m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ConstructionSummary",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按压裂段号，由支撑剂总量（总砂量）÷段长计算；支撑剂总量或段长缺失时置空。",
+        "is_key": false
+      },
+      {
+        "code": "isip",
+        "name": "停泵压力",
+        "unit": "MPa",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ShutInPressure",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "按井号+压裂段号取停泵压力实际施工值，即表中位于“实际（按阶段算）”区域、列名包含“压裂停泵压力”或“停泵压力”的列；无实际值则置空。",
+        "is_key": false
+      },
+      {
+        "code": "flowback_volume",
+        "name": "返排液量",
+        "unit": "m³",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ConstructionSummary",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "待补充",
+        "is_key": false
+      },
+      {
+        "code": "flowback_ratio",
+        "name": "返排率",
+        "unit": "%",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ConstructionSummary",
+        "phase": "压中",
+        "role": "输入特征",
+        "extract_rule": "待补充",
+        "is_key": false
+      },
+      {
+        "code": "fh",
+        "name": "缝高",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:FractureMorphologyParam",
+        "phase": "压中→压后",
+        "role": "中间监督标签",
+        "extract_rule": "按井号+段号直接取缝高解释结果；若为时间/深度序列，则按段级汇总为代表值。",
+        "is_key": false
+      },
+      {
+        "code": "fl",
+        "name": "缝长",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:FractureMorphologyParam",
+        "phase": "压中→压后",
+        "role": "中间监督标签",
+        "extract_rule": "按井号+段号直接取缝长解释结果；若为时间/深度序列，则按段级汇总为代表值。",
+        "is_key": false
+      },
+      {
+        "code": "fw",
+        "name": "缝宽",
+        "unit": "mm",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:FractureMorphologyParam",
+        "phase": "压中→压后",
+        "role": "中间监督标签",
+        "extract_rule": "按井号+段号直接取缝宽解释结果；若为时间/深度序列，则按段级汇总为代表值。",
+        "is_key": false
+      },
+      {
+        "code": "f_az",
+        "name": "方位",
+        "unit": "°",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:FractureMorphologyParam",
+        "phase": "压中→压后",
+        "role": "中间监督标签",
+        "extract_rule": "按井号+段号直接取方位角解释结果；若为时间/深度序列，则按段级汇总为代表值。",
+        "is_key": false
+      },
+      {
+        "code": "srv",
+        "name": "改造体积",
+        "unit": "m³",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:FractureMorphologyParam",
+        "phase": "压中→压后",
+        "role": "中间监督标签",
+        "extract_rule": "按井号+段号直接取改造体积解释结果；若为时间/深度序列，则按段级汇总为代表值。",
+        "is_key": false
+      },
+      {
+        "code": "prod",
+        "name": "劈分产量",
+        "unit": "t/d",
+        "datatype": "xsd:decimal",
+        "class_iri": "frac:ProductivityParam",
+        "phase": "压后",
+        "role": "最终输出标签",
+        "extract_rule": "按井号+段号直接取劈分产量，作为压后最终目标标签。",
+        "is_key": false
+      }
+    ],
+    "relations": [
+      {
+        "name": "井→压裂段",
+        "source": "井基础数据（井号）",
+        "target": "压裂施工数据（井号）",
+        "relation_type": "井号相等",
+        "cardinality": "一对多",
+        "meaning": "一口井包含多个压裂段；建模上以井作为上位业务实体，以压裂段作为井下具体作业单元和后续多源数据挂接的核心实体。"
+      },
+      {
+        "name": "压裂段→测井解释数据",
+        "source": "压裂施工数据（井号+压裂段号）",
+        "target": "测井解释数据（井号+压裂段号）",
+        "relation_type": "井号+压裂段号相等",
+        "cardinality": "一对一",
+        "meaning": "一个压裂段对应一组测井解释数据；建模上测井解释数据不作为独立井级实体使用，而是作为具体压裂段的地质解释依据挂接到压裂段，用于表达该段储层条件和可压裂性特征。"
+      },
+      {
+        "name": "压裂段→储层地质数据",
+        "source": "压裂施工数据（井号+压裂段号）",
+        "target": "储层地质数据（井号+压裂段号）",
+        "relation_type": "井号+压裂段号相等",
+        "cardinality": "一对一",
+        "meaning": "一个压裂段对应一组储层地质数据；其中 S1 原始实测值需先按深度归段，再形成段级储层地质特征并挂接到压裂段，用于补充储层含油性和可动烃潜力表征。"
+      },
+      {
+        "name": "压裂段→施工曲线数据",
+        "source": "压裂施工数据（井号+压裂段号）",
+        "target": "施工曲线数据（井号+压裂段号）",
+        "relation_type": "井号+压裂段号相等",
+        "cardinality": "一对一",
+        "meaning": "一个压裂段对应一组施工曲线数据；建模上施工曲线数据按压裂段挂接，用于表达该段施工过程中的实时工程响应和施工执行情况。"
+      },
+      {
+        "name": "压裂段→高频压力监测解释成果数据",
+        "source": "压裂施工数据（井号+压裂段号）",
+        "target": "高频压力监测解释成果数据（井号+压裂段号）",
+        "relation_type": "井号+压裂段号相等",
+        "cardinality": "一对一",
+        "meaning": "一个压裂段对应一组高频压力监测解释成果数据；建模上高频压力监测解释成果数据按压裂段挂接，用于表达该段压后裂缝扩展形态和改造结果。"
+      },
+      {
+        "name": "压裂段→返排生产数据",
+        "source": "压裂施工数据（井号+压裂段号）",
+        "target": "返排生产数据（井号+压裂段号）",
+        "relation_type": "井号+压裂段号相等",
+        "cardinality": "一对一",
+        "meaning": "一个压裂段对应一个产量贡献值；建模上返排生产数据按压裂段挂接，用于表达该段最终产量贡献结果，作为压后效果评价和全周期综合评价的目标结果实体。"
+      }
+    ],
+    "rules": [
+      {
+        "rid": "R01",
+        "name": "储层品质分级规则",
+        "rule_type": "组合判断",
+        "logic": "结合孔隙度、渗透率、含水饱和度、TOC和S1对储层品质进行优、中、差分级",
+        "output": "储层品质等级",
+        "target_class": "frac:ComprehensiveEvaluation",
+        "inputs": [
+          "frac:GeologicalConstraint"
+        ]
+      },
+      {
+        "rid": "R02",
+        "name": "可压裂性分级规则",
+        "rule_type": "组合判断",
+        "logic": "结合脆性指数、杨氏模量、泊松比及水平应力差对可压裂性进行高、中、低分级",
+        "output": "可压裂性等级",
+        "target_class": "frac:ComprehensiveEvaluation",
+        "inputs": [
+          "frac:RockMechanicsParam"
+        ]
+      },
+      {
+        "rid": "R03",
+        "name": "射孔参数合理性判断规则",
+        "rule_type": "组合判断",
+        "logic": "结合段长、射孔簇数、孔数、孔密和簇间距判断射孔参数配置是否合理",
+        "output": "射孔参数合理性",
+        "target_class": "frac:ComprehensiveEvaluation",
+        "inputs": [
+          "frac:SegmentInfo"
+        ]
+      },
+      {
+        "rid": "R04",
+        "name": "套管承压适应性判断规则",
+        "rule_type": "组合判断",
+        "logic": "结合套管钢级、壁厚和施工泵压水平判断井筒承压适应性是否满足施工要求",
+        "output": "井筒承压适应性",
+        "target_class": "frac:ComprehensiveEvaluation",
+        "inputs": [
+          "frac:WellInfo",
+          "frac:Pressure"
+        ]
+      },
+      {
+        "rid": "R05",
+        "name": "施工液量强度分级规则",
+        "rule_type": "阈值判断",
+        "logic": "结合入地净液量、入地总量和用液强度对施工液量规模进行高、中、低分级",
+        "output": "施工液量强度等级",
+        "target_class": "frac:ComprehensiveEvaluation",
+        "inputs": [
+          "frac:ConstructionSummary"
+        ]
+      },
+      {
+        "rid": "R06",
+        "name": "加砂强度匹配性判断规则",
+        "rule_type": "组合判断",
+        "logic": "结合段长、砂浓度、支撑剂总量和加砂强度判断加砂规模与段条件是否匹配",
+        "output": "加砂强度匹配性",
+        "target_class": "frac:ComprehensiveEvaluation",
+        "inputs": [
+          "frac:SegmentInfo",
+          "frac:SandRatio",
+          "frac:ConstructionSummary"
+        ]
+      },
+      {
+        "rid": "R07",
+        "name": "泵压异常识别规则",
+        "rule_type": "阈值判断",
+        "logic": "泵压在短时间内异常突升或突降且与排量变化不同步时判定为泵压异常",
+        "output": "泵压异常",
+        "target_class": "frac:AbnormalDiagnosis",
+        "inputs": [
+          "frac:Pressure",
+          "frac:Displacement"
+        ]
+      },
+      {
+        "rid": "R08",
+        "name": "砂堵风险识别规则",
+        "rule_type": "组合判断",
+        "logic": "砂浓度明显上升且泵压同步抬升，或停泵压力与泵压比值异常偏高时判定存在砂堵风险",
+        "output": "砂堵风险",
+        "target_class": "frac:AbnormalDiagnosis",
+        "inputs": [
+          "frac:SandRatio",
+          "frac:Pressure",
+          "frac:ShutInPressure"
+        ]
+      },
+      {
+        "rid": "R09",
+        "name": "停泵压力响应判断规则",
+        "rule_type": "组合判断",
+        "logic": "结合停泵压力水平、停泵前泵压状态及排量变化判断压后压力响应是否正常",
+        "output": "停泵压力响应类型",
+        "target_class": "frac:AbnormalDiagnosis",
+        "inputs": [
+          "frac:ShutInPressure",
+          "frac:Pressure",
+          "frac:Displacement"
+        ]
+      },
+      {
+        "rid": "R10",
+        "name": "裂缝扩展充分性判断规则",
+        "rule_type": "派生判断",
+        "logic": "入地总液量和入地总砂量在什么范围内是优、中、差\n按照改造体积判断裂缝扩展是否充分",
+        "output": "裂缝扩展效果",
+        "target_class": "frac:FracturingEffectEvaluation",
+        "inputs": [
+          "frac:FractureMorphologyParam"
+        ]
+      },
+      {
+        "rid": "R11",
+        "name": "产量贡献分级规则",
+        "rule_type": "阈值判断",
+        "logic": "根据单段劈分产量对产量贡献进行高、中、低分级",
+        "output": "产量贡献等级",
+        "target_class": "frac:FracturingEffectEvaluation",
+        "inputs": [
+          "frac:ProductivityParam"
+        ]
+      },
+      {
+        "rid": "R12",
+        "name": "压裂效果综合评价规则",
+        "rule_type": "派生判断",
+        "logic": "综合裂缝形态、施工投入和劈分产量结果，对单段压裂效果进行优、中、差综合评价",
+        "output": "压裂效果等级",
+        "target_class": "frac:FracturingEffectEvaluation",
+        "inputs": [
+          "frac:FractureMorphologyParam",
+          "frac:ProductivityParam",
+          "frac:ConstructionSummary"
+        ]
+      },
+      {
+        "rid": "R13",
+        "name": "优化建议映射规则",
+        "rule_type": "映射判断",
+        "logic": "根据地质条件、施工表现、裂缝结果和产量响应匹配优化建议规则库，输出后续优化建议",
+        "output": "优化建议类型",
+        "target_class": "frac:ImprovementRecommendation",
+        "inputs": [
+          "frac:GeologicalConstraint",
+          "frac:RockMechanicsParam",
+          "frac:Displacement",
+          "frac:Pressure",
+          "frac:SandRatio",
+          "frac:ConstructionSummary",
+          "frac:FractureMorphologyParam",
+          "frac:ProductivityParam"
+        ]
+      },
+      {
+        "rid": "R14",
+        "name": "全周期综合评价规则",
+        "rule_type": "派生判断",
+        "logic": "综合压前地质条件、压中施工表现、压后裂缝结果和产量贡献形成全周期总体评价结论",
+        "output": "全周期综合评价结论",
+        "target_class": "frac:ComprehensiveEvaluation",
+        "inputs": [
+          "frac:GeologicalConstraint",
+          "frac:RockMechanicsParam",
+          "frac:ConstructionSummary",
+          "frac:FractureMorphologyParam",
+          "frac:ProductivityParam"
+        ]
+      },
+      {
+        "rid": "R15",
+        "name": "返排效果评价规则",
+        "rule_type": "阈值判断",
+        "logic": "结合返排液量、返排率对返排效果进行高、中、低分级",
+        "output": "返排效果等级",
+        "target_class": "frac:FlowbackEffectEvaluation",
+        "inputs": [
+          "frac:ConstructionSummary"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "aid": "A01",
+        "name": "低品质储层复核动作",
+        "trigger_rule": "R01",
+        "trigger_condition": "储层品质等级=差",
+        "action_type": "复核",
+        "content": "建议复核目标段储层品质及S1实测结果，必要时调整选段范围或重新筛选目标层段",
+        "target_class": "frac:ComprehensiveEvaluation"
+      },
+      {
+        "aid": "A02",
+        "name": "低可压裂性设计优化动作",
+        "trigger_rule": "R02",
+        "trigger_condition": "可压裂性等级=低",
+        "action_type": "建议",
+        "content": "建议优化液量、排量、支撑剂规模及施工强度配置",
+        "target_class": "frac:ImprovementRecommendation"
+      },
+      {
+        "aid": "A03",
+        "name": "射孔方案调整动作",
+        "trigger_rule": "R03",
+        "trigger_condition": "射孔参数合理性=不合理",
+        "action_type": "调整",
+        "content": "建议调整簇数、孔数、孔密或簇间距，使方案与段长和储层条件匹配",
+        "target_class": "frac:ImprovementRecommendation"
+      },
+      {
+        "aid": "A04",
+        "name": "井筒承压风险复核动作",
+        "trigger_rule": "R04",
+        "trigger_condition": "井筒承压适应性=不足",
+        "action_type": "复核",
+        "content": "建议复核套管钢级、壁厚和施工压力匹配性，必要时调整施工强度",
+        "target_class": "frac:ComprehensiveEvaluation"
+      },
+      {
+        "aid": "A05",
+        "name": "液量规模优化动作",
+        "trigger_rule": "R05",
+        "trigger_condition": "施工液量强度等级=偏低或偏高",
+        "action_type": "建议",
+        "content": "建议结合段长和储层条件优化入地总量、入地净液量和用液强度",
+        "target_class": "frac:ImprovementRecommendation"
+      },
+      {
+        "aid": "A06",
+        "name": "加砂强度优化动作",
+        "trigger_rule": "R06",
+        "trigger_condition": "加砂强度匹配性=不匹配",
+        "action_type": "调整",
+        "content": "建议结合段长、施工响应和目标改造规模调整支撑剂总量及加砂强度",
+        "target_class": "frac:ImprovementRecommendation"
+      },
+      {
+        "aid": "A07",
+        "name": "泵压异常预警动作",
+        "trigger_rule": "R07",
+        "trigger_condition": "输出结果=泵压异常",
+        "action_type": "预警",
+        "content": "提示现场重点关注压力异常，立即核查设备状态、井口压力和排量波动",
+        "target_class": "frac:AbnormalDiagnosis"
+      },
+      {
+        "aid": "A08",
+        "name": "砂堵风险处置动作",
+        "trigger_rule": "R08",
+        "trigger_condition": "输出结果=砂堵风险",
+        "action_type": "处置",
+        "content": "建议降低砂比、调整排量、增加前置液冲洗，必要时暂停加砂并复核工况",
+        "target_class": "frac:AbnormalDiagnosis"
+      },
+      {
+        "aid": "A09",
+        "name": "停泵压力异常复核动作",
+        "trigger_rule": "R09",
+        "trigger_condition": "停泵压力响应类型=异常",
+        "action_type": "复核",
+        "content": "建议复核停泵压力变化、施工结束状态和裂缝闭合响应，识别异常段",
+        "target_class": "frac:AbnormalDiagnosis"
+      },
+      {
+        "aid": "A10",
+        "name": "裂缝扩展不足复盘动作",
+        "trigger_rule": "R10",
+        "trigger_condition": "裂缝扩展效果=不足",
+        "action_type": "复盘",
+        "content": "建议复盘裂缝扩展受限原因，重点核查施工强度、地应力条件和簇间干扰",
+        "target_class": "frac:FracturingEffectEvaluation"
+      },
+      {
+        "aid": "A11",
+        "name": "低产贡献段复盘动作",
+        "trigger_rule": "R11",
+        "trigger_condition": "产量贡献等级=低",
+        "action_type": "复核",
+        "content": "建议复核该段地质条件、施工执行和裂缝扩展情况，形成低效段清单",
+        "target_class": "frac:FracturingEffectEvaluation"
+      },
+      {
+        "aid": "A12",
+        "name": "压裂效果较差复核动作",
+        "trigger_rule": "R12",
+        "trigger_condition": "压裂效果等级=差",
+        "action_type": "复核",
+        "content": "建议复核施工执行、裂缝扩展及产量响应，并形成问题段清单",
+        "target_class": "frac:FracturingEffectEvaluation"
+      },
+      {
+        "aid": "A13",
+        "name": "后续井段优化反馈动作",
+        "trigger_rule": "R13",
+        "trigger_condition": "输出结果=优化建议类型",
+        "action_type": "建议",
+        "content": "将本井本段评价结论反馈至后续井段设计，形成参数优化闭环",
+        "target_class": "frac:ImprovementRecommendation"
+      },
+      {
+        "aid": "A14",
+        "name": "全周期综合结论输出动作",
+        "trigger_rule": "R14",
+        "trigger_condition": "输出结果=全周期综合评价结论",
+        "action_type": "输出",
+        "content": "形成单井或单段全周期综合评价结论，作为业务汇报、对比分析和后续部署依据",
+        "target_class": "frac:ComprehensiveEvaluation"
+      },
+      {
+        "aid": "A15",
+        "name": "返排效果处置动作",
+        "trigger_rule": "R15",
+        "trigger_condition": "返排效果等级=偏低/异常",
+        "action_type": "调整",
+        "content": "建议核查返排制度、井口压力和排液情况，必要时优化返排强度与时长",
+        "target_class": "frac:FlowbackEffectEvaluation"
+      }
+    ],
+    "object_properties": [
+      {
+        "code": "hasStage",
+        "label": "含压裂段",
+        "domain": "frac:WellInfo",
+        "range": "frac:SegmentInfo",
+        "inverse_of": "stageOfWell",
+        "meaning": "一口井包含多个压裂段"
+      },
+      {
+        "code": "stageOfWell",
+        "label": "属于井",
+        "domain": "frac:SegmentInfo",
+        "range": "frac:WellInfo",
+        "inverse_of": "hasStage",
+        "meaning": "压裂段所属的井"
+      },
+      {
+        "code": "hasLogData",
+        "label": "挂接测井解释数据",
+        "domain": "frac:SegmentInfo",
+        "range": "frac:LogData",
+        "inverse_of": "",
+        "meaning": "压裂段挂接测井解释数据"
+      },
+      {
+        "code": "hasReservoirData",
+        "label": "挂接储层地质数据",
+        "domain": "frac:SegmentInfo",
+        "range": "frac:ReservoirGeologyData",
+        "inverse_of": "",
+        "meaning": "压裂段挂接储层地质数据"
+      },
+      {
+        "code": "hasCurveData",
+        "label": "挂接施工曲线数据",
+        "domain": "frac:SegmentInfo",
+        "range": "frac:CurveData",
+        "inverse_of": "",
+        "meaning": "压裂段挂接施工曲线数据"
+      },
+      {
+        "code": "hasFractureData",
+        "label": "挂接高频压力监测解释成果数据",
+        "domain": "frac:SegmentInfo",
+        "range": "frac:FractureData",
+        "inverse_of": "",
+        "meaning": "压裂段挂接高频压力监测解释成果数据"
+      },
+      {
+        "code": "hasProductionData",
+        "label": "挂接返排生产数据",
+        "domain": "frac:SegmentInfo",
+        "range": "frac:ProductivityParam",
+        "inverse_of": "",
+        "meaning": "压裂段挂接返排生产数据"
+      }
+    ]
+  },
+  "extraction": {
+    "model": {
+      "root_class": "frac:WellInfo",
+      "root_prefix": "well_",
+      "root_id_field": "well_id",
+      "child_class": "frac:SegmentInfo",
+      "child_id_field": "stage_no",
+      "link_property": "hasStage"
+    },
+    "well": {
+      "filename_patterns": {
+        "well_id": "^(.+?井)"
+      },
+      "meta_fields": [
+        {
+          "code": "well_kind",
+          "pattern": "井\\s*别[：:]\\s*([\\u4e00-\\u9fa5]+?)(?=\\s|\\||井型|井号|，|,|。|$)",
+          "numeric": false
+        },
+        {
+          "code": "well_model",
+          "pattern": "井\\s*型[：:]\\s*([\\u4e00-\\u9fa5]+?)(?=\\s|\\||井别|井型|井号|，|,|。|$)",
+          "numeric": false
+        },
+        {
+          "code": "technology",
+          "pattern": "技术名称[：:]\\s*([\\u4e00-\\u9fa5]+)",
+          "numeric": false
+        },
+        {
+          "code": "total_depth",
+          "pattern": "完钻井深[^0-9]{0,6}(\\d+(?:\\.\\d+)?)",
+          "numeric": true
+        }
+      ],
+      "table_fields": [
+        {
+          "code": "casing_grade",
+          "needles": [
+            "钢级",
+            "壁厚"
+          ],
+          "row_contains": "油层套管",
+          "column": 2,
+          "numeric": false
+        },
+        {
+          "code": "casing_thickness",
+          "needles": [
+            "钢级",
+            "壁厚"
+          ],
+          "row_contains": "油层套管",
+          "column": 3,
+          "numeric": true
+        }
+      ],
+      "kv_tables": [
+        {
+          "first": "名称",
+          "second": "数值",
+          "target": "design_params"
+        }
+      ]
+    },
+    "segments": [
+      {
+        "needles": [
+          "射孔簇顶界"
+        ],
+        "skip_rows": 2,
+        "num_columns": {
+          "cluster_count": 11,
+          "hole_count": 9,
+          "hole_density": 10,
+          "bottom_depth": 12
+        },
+        "top_depth": {
+          "columns": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "op": "min"
+        }
+      },
+      {
+        "needles": [
+          "总砂量"
+        ],
+        "skip_rows": 2,
+        "num_columns": {
+          "total_proppant": 4,
+          "net_fluid": 8,
+          "fluid_intensity": 9,
+          "prop_intensity": 10
+        },
+        "str_columns": {
+          "fluid_rate": 11
+        }
+      },
+      {
+        "needles": [
+          "静液柱压力"
+        ],
+        "skip_rows": 2,
+        "num_columns": {
+          "pump_pressure": 4
+        },
+        "str_columns": {
+          "fluid_rate": 1
+        }
+      }
+    ]
+  }
+}

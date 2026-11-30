@@ -1,0 +1,1145 @@
+{
+  "id": "drilling",
+  "name": "钻井全周期",
+  "ontology_iri": "https://example.org/ont/drilling",
+  "prefix": "drill",
+  "description": "钻井施工领域：钻井前/钻井中/钻井后/完井全周期本体（井身结构、地层、钻井液、钻具组合、钻井参数、时效、固井、测井、事故复杂与业务规则/动作）。抽取配置为模板，需按实际钻井文档表格调整 needles 与列号。",
+  "schema": {
+    "classes": [
+      {
+        "iri": "drill:WellInfo",
+        "zh": "井基本信息",
+        "phase": "钻井前",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "井号、井别、井型、设计井深、完钻井深、目的层",
+        "set_way": "合并",
+        "reason": "钻井施工的井对象，含基础属性与设计目标"
+      },
+      {
+        "iri": "drill:WellboreStructure",
+        "zh": "井身结构",
+        "phase": "钻井前",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "开次、钻头尺寸、套管尺寸、钢级、壁厚、下深",
+        "set_way": "合并",
+        "reason": "各开次井身结构设计数据"
+      },
+      {
+        "iri": "drill:FormationInfo",
+        "zh": "地层信息",
+        "phase": "钻井前",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "层位、顶深、底深、岩性、压力系数、破裂压力、坍塌压力",
+        "set_way": "合并",
+        "reason": "地层压力与岩性约束"
+      },
+      {
+        "iri": "drill:DrillingFluid",
+        "zh": "钻井液",
+        "phase": "钻井中",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "密度、粘度、失水量、固相含量",
+        "set_way": "合并",
+        "reason": "钻井液性能参数"
+      },
+      {
+        "iri": "drill:BHA",
+        "zh": "钻具组合",
+        "phase": "钻井中",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "钻头型号、钻具组合、喷嘴组合",
+        "set_way": "合并",
+        "reason": "钻具组合配置"
+      },
+      {
+        "iri": "drill:DrillingParams",
+        "zh": "钻井参数",
+        "phase": "钻井中",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "转速、钻压、排量、泵压、扭矩",
+        "set_way": "合并",
+        "reason": "实时钻井工程参数"
+      },
+      {
+        "iri": "drill:TimeEfficiency",
+        "zh": "钻井时效",
+        "phase": "钻井中",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "进尺、纯钻时间、机械钻速",
+        "set_way": "合并",
+        "reason": "钻井时效统计"
+      },
+      {
+        "iri": "drill:Cementing",
+        "zh": "固井",
+        "phase": "钻井后",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "水泥浆密度、注灰量、候凝时间",
+        "set_way": "合并",
+        "reason": "固井施工参数"
+      },
+      {
+        "iri": "drill:LoggingData",
+        "zh": "测井数据",
+        "phase": "钻井后",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "井径、声波时差、自然伽马、电阻率、密度",
+        "set_way": "合并",
+        "reason": "测井曲线数据"
+      },
+      {
+        "iri": "drill:Incident",
+        "zh": "事故复杂",
+        "phase": "钻井中",
+        "layer": "建模语义层",
+        "source_iris": [],
+        "attribute_items": "事故类型、严重程度",
+        "set_way": "合并",
+        "reason": "钻井事故与复杂情况"
+      },
+      {
+        "iri": "drill:DrillingEvaluation",
+        "zh": "钻井效果评价",
+        "phase": "钻井后",
+        "layer": "业务评价层",
+        "source_iris": [],
+        "attribute_items": "机械钻速等级、井身质量等级、事故率",
+        "set_way": "派生",
+        "reason": "基于施工与结果评价钻井效果"
+      },
+      {
+        "iri": "drill:ImprovementRecommendation",
+        "zh": "改进措施建议",
+        "phase": "全周期",
+        "layer": "业务评价层",
+        "source_iris": [],
+        "attribute_items": "建议类型",
+        "set_way": "映射",
+        "reason": "后续井优化建议"
+      },
+      {
+        "iri": "drill:ComprehensiveEvaluation",
+        "zh": "综合评价",
+        "phase": "全周期",
+        "layer": "业务评价层",
+        "source_iris": [],
+        "attribute_items": "综合评价等级",
+        "set_way": "派生",
+        "reason": "面向决策的总括评价"
+      }
+    ],
+    "fields": [
+      {
+        "code": "well_id",
+        "name": "井号",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:WellInfo",
+        "phase": "钻井前",
+        "role": "主键",
+        "extract_rule": "从原始井名提取并标准化井号",
+        "is_key": true
+      },
+      {
+        "code": "well_kind",
+        "name": "井别",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:WellInfo",
+        "phase": "钻井前",
+        "role": "基础属性",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "well_model",
+        "name": "井型",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:WellInfo",
+        "phase": "钻井前",
+        "role": "基础属性",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "design_depth",
+        "name": "设计井深",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:WellInfo",
+        "phase": "钻井前",
+        "role": "基础属性",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "total_depth",
+        "name": "完钻井深",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:WellInfo",
+        "phase": "钻井前",
+        "role": "基础属性",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "target_layer",
+        "name": "目的层",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:WellInfo",
+        "phase": "钻井前",
+        "role": "基础属性",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "casing_round",
+        "name": "开次",
+        "unit": "次",
+        "datatype": "xsd:integer",
+        "class_iri": "drill:WellboreStructure",
+        "phase": "钻井前",
+        "role": "主键",
+        "extract_rule": "按开次序号直接取值",
+        "is_key": true
+      },
+      {
+        "code": "bit_size",
+        "name": "钻头尺寸",
+        "unit": "mm",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:WellboreStructure",
+        "phase": "钻井前",
+        "role": "井身结构",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "casing_size",
+        "name": "套管尺寸",
+        "unit": "mm",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:WellboreStructure",
+        "phase": "钻井前",
+        "role": "井身结构",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "casing_grade",
+        "name": "钢级",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:WellboreStructure",
+        "phase": "钻井前",
+        "role": "井身结构",
+        "extract_rule": "直接取套管钢级",
+        "is_key": false
+      },
+      {
+        "code": "casing_thickness",
+        "name": "壁厚",
+        "unit": "mm",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:WellboreStructure",
+        "phase": "钻井前",
+        "role": "井身结构",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "setting_depth",
+        "name": "下深",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:WellboreStructure",
+        "phase": "钻井前",
+        "role": "井身结构",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "formation",
+        "name": "层位",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:FormationInfo",
+        "phase": "钻井前",
+        "role": "地层信息",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "top_depth",
+        "name": "顶深",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:FormationInfo",
+        "phase": "钻井前",
+        "role": "地层信息",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "bottom_depth",
+        "name": "底深",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:FormationInfo",
+        "phase": "钻井前",
+        "role": "地层信息",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "lithology",
+        "name": "岩性",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:FormationInfo",
+        "phase": "钻井前",
+        "role": "地层信息",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "pressure_coefficient",
+        "name": "压力系数",
+        "unit": "-",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:FormationInfo",
+        "phase": "钻井前",
+        "role": "地层信息",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "fracture_pressure",
+        "name": "破裂压力",
+        "unit": "MPa",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:FormationInfo",
+        "phase": "钻井前",
+        "role": "地层信息",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "collapse_pressure",
+        "name": "坍塌压力",
+        "unit": "MPa",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:FormationInfo",
+        "phase": "钻井前",
+        "role": "地层信息",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "mud_density",
+        "name": "密度",
+        "unit": "g/cm3",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingFluid",
+        "phase": "钻井中",
+        "role": "钻井液参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "viscosity",
+        "name": "粘度",
+        "unit": "s",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingFluid",
+        "phase": "钻井中",
+        "role": "钻井液参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "fluid_loss",
+        "name": "失水量",
+        "unit": "ml",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingFluid",
+        "phase": "钻井中",
+        "role": "钻井液参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "solid_content",
+        "name": "固相含量",
+        "unit": "%",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingFluid",
+        "phase": "钻井中",
+        "role": "钻井液参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "bit_type",
+        "name": "钻头型号",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:BHA",
+        "phase": "钻井中",
+        "role": "钻具组合",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "bha_desc",
+        "name": "钻具组合",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:BHA",
+        "phase": "钻井中",
+        "role": "钻具组合",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "nozzle_desc",
+        "name": "喷嘴组合",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:BHA",
+        "phase": "钻井中",
+        "role": "钻具组合",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "rpm",
+        "name": "转速",
+        "unit": "r/min",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingParams",
+        "phase": "钻井中",
+        "role": "钻井参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "wob",
+        "name": "钻压",
+        "unit": "kN",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingParams",
+        "phase": "钻井中",
+        "role": "钻井参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "flow_rate",
+        "name": "排量",
+        "unit": "L/s",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingParams",
+        "phase": "钻井中",
+        "role": "钻井参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "pump_pressure",
+        "name": "泵压",
+        "unit": "MPa",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingParams",
+        "phase": "钻井中",
+        "role": "钻井参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "torque",
+        "name": "扭矩",
+        "unit": "kN·m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingParams",
+        "phase": "钻井中",
+        "role": "钻井参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "footage",
+        "name": "进尺",
+        "unit": "m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:TimeEfficiency",
+        "phase": "钻井中",
+        "role": "时效",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "pure_drilling_time",
+        "name": "纯钻时间",
+        "unit": "h",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:TimeEfficiency",
+        "phase": "钻井中",
+        "role": "时效",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "rop",
+        "name": "机械钻速",
+        "unit": "m/h",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:TimeEfficiency",
+        "phase": "钻井中",
+        "role": "时效",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "slurry_density",
+        "name": "水泥浆密度",
+        "unit": "g/cm3",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:Cementing",
+        "phase": "钻井后",
+        "role": "固井参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "slurry_volume",
+        "name": "注灰量",
+        "unit": "m3",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:Cementing",
+        "phase": "钻井后",
+        "role": "固井参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "waiting_time",
+        "name": "候凝时间",
+        "unit": "h",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:Cementing",
+        "phase": "钻井后",
+        "role": "固井参数",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "cal",
+        "name": "井径",
+        "unit": "mm",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:LoggingData",
+        "phase": "钻井后",
+        "role": "测井数据",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "ac",
+        "name": "声波时差",
+        "unit": "μs/m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:LoggingData",
+        "phase": "钻井后",
+        "role": "测井数据",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "gr",
+        "name": "自然伽马",
+        "unit": "API",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:LoggingData",
+        "phase": "钻井后",
+        "role": "测井数据",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "rt",
+        "name": "电阻率",
+        "unit": "Ω·m",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:LoggingData",
+        "phase": "钻井后",
+        "role": "测井数据",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "den",
+        "name": "密度",
+        "unit": "g/cm3",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:LoggingData",
+        "phase": "钻井后",
+        "role": "测井数据",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "incident_type",
+        "name": "事故类型",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:Incident",
+        "phase": "钻井中",
+        "role": "事故复杂",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "severity",
+        "name": "严重程度",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:Incident",
+        "phase": "钻井中",
+        "role": "事故复杂",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "rop_level",
+        "name": "机械钻速等级",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:DrillingEvaluation",
+        "phase": "钻井后",
+        "role": "评价",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "wellbore_quality",
+        "name": "井身质量等级",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:DrillingEvaluation",
+        "phase": "钻井后",
+        "role": "评价",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "incident_rate",
+        "name": "事故率",
+        "unit": "%",
+        "datatype": "xsd:decimal",
+        "class_iri": "drill:DrillingEvaluation",
+        "phase": "钻井后",
+        "role": "评价",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "suggestion_type",
+        "name": "建议类型",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:ImprovementRecommendation",
+        "phase": "全周期",
+        "role": "建议",
+        "extract_rule": "",
+        "is_key": false
+      },
+      {
+        "code": "overall_level",
+        "name": "综合评价等级",
+        "unit": "-",
+        "datatype": "xsd:string",
+        "class_iri": "drill:ComprehensiveEvaluation",
+        "phase": "全周期",
+        "role": "评价",
+        "extract_rule": "",
+        "is_key": false
+      }
+    ],
+    "relations": [
+      {
+        "name": "井→井身结构开次",
+        "source": "井基础数据（井号）",
+        "target": "井身结构数据（井号+开次）",
+        "relation_type": "井号相等",
+        "cardinality": "一对多",
+        "meaning": "一口井包含多个开次，开次为井身结构核心实体"
+      },
+      {
+        "name": "井→地层信息",
+        "source": "井基础数据（井号）",
+        "target": "地层信息（井号+层位）",
+        "relation_type": "井号相等",
+        "cardinality": "一对多",
+        "meaning": "一口井对应多个层位的地层信息"
+      },
+      {
+        "name": "井→钻井液",
+        "source": "井基础数据（井号）",
+        "target": "钻井液数据（井号+开次）",
+        "relation_type": "井号+开次相等",
+        "cardinality": "一对一",
+        "meaning": "一口井各开次对应一组钻井液性能数据"
+      },
+      {
+        "name": "井→钻具组合",
+        "source": "井基础数据（井号）",
+        "target": "钻具组合（井号+开次）",
+        "relation_type": "井号+开次相等",
+        "cardinality": "一对一",
+        "meaning": "一口井各开次对应一套钻具组合"
+      },
+      {
+        "name": "井→钻井参数",
+        "source": "井基础数据（井号）",
+        "target": "钻井参数（井号+开次）",
+        "relation_type": "井号+开次相等",
+        "cardinality": "一对一",
+        "meaning": "一口井各开次对应一组实时钻井参数"
+      },
+      {
+        "name": "井→钻井时效",
+        "source": "井基础数据（井号）",
+        "target": "钻井时效（井号+开次）",
+        "relation_type": "井号+开次相等",
+        "cardinality": "一对一",
+        "meaning": "一口井各开次对应一组时效统计"
+      },
+      {
+        "name": "井→固井",
+        "source": "井基础数据（井号）",
+        "target": "固井数据（井号+开次）",
+        "relation_type": "井号+开次相等",
+        "cardinality": "一对一",
+        "meaning": "一口井各开次对应一组固井施工参数"
+      },
+      {
+        "name": "井→测井数据",
+        "source": "井基础数据（井号）",
+        "target": "测井数据（井号+开次）",
+        "relation_type": "井号+开次相等",
+        "cardinality": "一对一",
+        "meaning": "一口井各开次对应一组测井数据"
+      },
+      {
+        "name": "井→事故复杂",
+        "source": "井基础数据（井号）",
+        "target": "事故复杂（井号+时间）",
+        "relation_type": "井号相等",
+        "cardinality": "一对多",
+        "meaning": "一口井可能发生多次事故复杂情况"
+      }
+    ],
+    "rules": [
+      {
+        "rid": "D01",
+        "name": "地层压力异常预警规则",
+        "rule_type": "阈值判断",
+        "logic": "压力系数超出安全窗口（如大于1.3或小于0.9）判定为异常",
+        "output": "压力异常等级",
+        "target_class": "drill:ComprehensiveEvaluation",
+        "inputs": [
+          "drill:FormationInfo"
+        ]
+      },
+      {
+        "rid": "D02",
+        "name": "井控风险分级规则",
+        "rule_type": "组合判断",
+        "logic": "结合压力系数、地层流体、井深与邻井资料对井控风险分级",
+        "output": "井控风险等级",
+        "target_class": "drill:ComprehensiveEvaluation",
+        "inputs": [
+          "drill:FormationInfo",
+          "drill:WellInfo"
+        ]
+      },
+      {
+        "rid": "D03",
+        "name": "钻井液密度匹配性规则",
+        "rule_type": "阈值判断",
+        "logic": "钻井液密度与地层压力当量密度匹配程度判定",
+        "output": "密度匹配性",
+        "target_class": "drill:ComprehensiveEvaluation",
+        "inputs": [
+          "drill:DrillingFluid",
+          "drill:FormationInfo"
+        ]
+      },
+      {
+        "rid": "D04",
+        "name": "机械钻速分级规则",
+        "rule_type": "阈值判断",
+        "logic": "按机械钻速对施工效率进行高、中、低分级",
+        "output": "机械钻速等级",
+        "target_class": "drill:DrillingEvaluation",
+        "inputs": [
+          "drill:TimeEfficiency"
+        ]
+      },
+      {
+        "rid": "D05",
+        "name": "卡钻风险识别规则",
+        "rule_type": "组合判断",
+        "logic": "结合扭矩、摩阻与井径变化识别卡钻风险",
+        "output": "卡钻风险",
+        "target_class": "drill:Incident",
+        "inputs": [
+          "drill:DrillingParams",
+          "drill:LoggingData"
+        ]
+      },
+      {
+        "rid": "D06",
+        "name": "井漏风险识别规则",
+        "rule_type": "阈值判断",
+        "logic": "钻井液漏失量或液面下降超过阈值判定井漏风险",
+        "output": "井漏风险",
+        "target_class": "drill:Incident",
+        "inputs": [
+          "drill:DrillingFluid"
+        ]
+      },
+      {
+        "rid": "D07",
+        "name": "井身质量评价规则",
+        "rule_type": "组合判断",
+        "logic": "结合井径扩大率与井斜对井身质量进行评价",
+        "output": "井身质量等级",
+        "target_class": "drill:DrillingEvaluation",
+        "inputs": [
+          "drill:LoggingData",
+          "drill:WellboreStructure"
+        ]
+      },
+      {
+        "rid": "D08",
+        "name": "固井质量评价规则",
+        "rule_type": "阈值判断",
+        "logic": "结合水泥返深、候凝时间与注灰量评价固井质量",
+        "output": "固井质量等级",
+        "target_class": "drill:DrillingEvaluation",
+        "inputs": [
+          "drill:Cementing"
+        ]
+      },
+      {
+        "rid": "D09",
+        "name": "钻井效果综合评价规则",
+        "rule_type": "派生判断",
+        "logic": "综合机械钻速、井身质量与事故情况评价单井钻井效果",
+        "output": "钻井效果等级",
+        "target_class": "drill:DrillingEvaluation",
+        "inputs": [
+          "drill:TimeEfficiency",
+          "drill:Incident"
+        ]
+      },
+      {
+        "rid": "D10",
+        "name": "全周期综合评价规则",
+        "rule_type": "派生判断",
+        "logic": "综合地质条件、钻井施工、固井与事故形成全周期总评",
+        "output": "全周期综合评价结论",
+        "target_class": "drill:ComprehensiveEvaluation",
+        "inputs": [
+          "drill:FormationInfo",
+          "drill:DrillingParams",
+          "drill:Cementing",
+          "drill:Incident"
+        ]
+      },
+      {
+        "rid": "D11",
+        "name": "优化建议映射规则",
+        "rule_type": "映射判断",
+        "logic": "根据地质、施工与结果匹配建议库输出优化建议",
+        "output": "优化建议类型",
+        "target_class": "drill:ImprovementRecommendation",
+        "inputs": [
+          "drill:FormationInfo",
+          "drill:DrillingParams",
+          "drill:DrillingEvaluation"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "aid": "DA01",
+        "name": "压力异常预警动作",
+        "trigger_rule": "D01",
+        "trigger_condition": "压力异常等级=异常",
+        "action_type": "预警",
+        "content": "提示现场核查地层压力与钻井液密度，加密监测",
+        "target_class": "drill:ComprehensiveEvaluation"
+      },
+      {
+        "aid": "DA02",
+        "name": "井控风险复核动作",
+        "trigger_rule": "D02",
+        "trigger_condition": "井控风险等级=高",
+        "action_type": "复核",
+        "content": "复核井控装置与应急措施，必要时调整钻井液密度",
+        "target_class": "drill:ComprehensiveEvaluation"
+      },
+      {
+        "aid": "DA03",
+        "name": "钻井液密度调整动作",
+        "trigger_rule": "D03",
+        "trigger_condition": "密度匹配性=不匹配",
+        "action_type": "调整",
+        "content": "调整钻井液密度至地层压力窗口",
+        "target_class": "drill:ImprovementRecommendation"
+      },
+      {
+        "aid": "DA04",
+        "name": "机械钻速优化动作",
+        "trigger_rule": "D04",
+        "trigger_condition": "机械钻速等级=低",
+        "action_type": "建议",
+        "content": "优化钻压、转速与钻头选型",
+        "target_class": "drill:ImprovementRecommendation"
+      },
+      {
+        "aid": "DA05",
+        "name": "卡钻风险处置动作",
+        "trigger_rule": "D05",
+        "trigger_condition": "输出结果=卡钻风险",
+        "action_type": "处置",
+        "content": "调整钻具活动、改善井眼清洁，必要时起钻",
+        "target_class": "drill:Incident"
+      },
+      {
+        "aid": "DA06",
+        "name": "井漏处置动作",
+        "trigger_rule": "D06",
+        "trigger_condition": "输出结果=井漏风险",
+        "action_type": "处置",
+        "content": "降排量、加堵漏材料，必要时停钻处理",
+        "target_class": "drill:Incident"
+      },
+      {
+        "aid": "DA07",
+        "name": "井身质量复核动作",
+        "trigger_rule": "D07",
+        "trigger_condition": "井身质量等级=差",
+        "action_type": "复核",
+        "content": "复核井径与井斜，评估是否需要纠斜或扩眼",
+        "target_class": "drill:DrillingEvaluation"
+      },
+      {
+        "aid": "DA08",
+        "name": "固井质量复核动作",
+        "trigger_rule": "D08",
+        "trigger_condition": "固井质量等级=差",
+        "action_type": "复核",
+        "content": "复核水泥返深与候凝时间，必要时补注水泥",
+        "target_class": "drill:DrillingEvaluation"
+      },
+      {
+        "aid": "DA09",
+        "name": "钻井效果复盘动作",
+        "trigger_rule": "D09",
+        "trigger_condition": "钻井效果等级=差",
+        "action_type": "复盘",
+        "content": "复盘施工执行与事故，形成问题清单",
+        "target_class": "drill:DrillingEvaluation"
+      },
+      {
+        "aid": "DA10",
+        "name": "后续井优化反馈动作",
+        "trigger_rule": "D10",
+        "trigger_condition": "输出结果=全周期综合评价结论",
+        "action_type": "建议",
+        "content": "将评价结论反馈至后续井设计，形成优化闭环",
+        "target_class": "drill:ImprovementRecommendation"
+      }
+    ],
+    "object_properties": [
+      {
+        "code": "hasSection",
+        "label": "含开次",
+        "domain": "drill:WellInfo",
+        "range": "drill:WellboreStructure",
+        "inverse_of": "sectionOfWell",
+        "meaning": "一口井包含多个开次"
+      },
+      {
+        "code": "sectionOfWell",
+        "label": "属于井",
+        "domain": "drill:WellboreStructure",
+        "range": "drill:WellInfo",
+        "inverse_of": "hasSection",
+        "meaning": "开次所属的井"
+      },
+      {
+        "code": "hasFormation",
+        "label": "挂接地层信息",
+        "domain": "drill:WellInfo",
+        "range": "drill:FormationInfo",
+        "inverse_of": "",
+        "meaning": "井挂接地层信息"
+      },
+      {
+        "code": "hasMud",
+        "label": "挂接钻井液",
+        "domain": "drill:WellInfo",
+        "range": "drill:DrillingFluid",
+        "inverse_of": "",
+        "meaning": "井挂接钻井液性能数据"
+      },
+      {
+        "code": "hasBHA",
+        "label": "挂接钻具组合",
+        "domain": "drill:WellInfo",
+        "range": "drill:BHA",
+        "inverse_of": "",
+        "meaning": "井挂接钻具组合"
+      },
+      {
+        "code": "hasDrillingParams",
+        "label": "挂接钻井参数",
+        "domain": "drill:WellInfo",
+        "range": "drill:DrillingParams",
+        "inverse_of": "",
+        "meaning": "井挂接实时钻井参数"
+      },
+      {
+        "code": "hasTimeEfficiency",
+        "label": "挂接钻井时效",
+        "domain": "drill:WellInfo",
+        "range": "drill:TimeEfficiency",
+        "inverse_of": "",
+        "meaning": "井挂接钻井时效统计"
+      },
+      {
+        "code": "hasCementing",
+        "label": "挂接固井",
+        "domain": "drill:WellInfo",
+        "range": "drill:Cementing",
+        "inverse_of": "",
+        "meaning": "井挂接固井施工参数"
+      },
+      {
+        "code": "hasLogging",
+        "label": "挂接测井数据",
+        "domain": "drill:WellInfo",
+        "range": "drill:LoggingData",
+        "inverse_of": "",
+        "meaning": "井挂接测井数据"
+      },
+      {
+        "code": "hasIncident",
+        "label": "发生事故复杂",
+        "domain": "drill:WellInfo",
+        "range": "drill:Incident",
+        "inverse_of": "",
+        "meaning": "井发生的事故复杂情况"
+      }
+    ]
+  },
+  "extraction": {
+    "model": {
+      "root_class": "drill:WellInfo",
+      "root_prefix": "well_",
+      "root_id_field": "well_id",
+      "child_class": "drill:WellboreStructure",
+      "child_id_field": "casing_round",
+      "link_property": "hasSection"
+    },
+    "well": {
+      "filename_patterns": {
+        "well_id": "^(.+?井)"
+      },
+      "meta_fields": [
+        {
+          "code": "well_kind",
+          "pattern": "井\\s*别[：:]\\s*([\\u4e00-\\u9fa5]+?)(?=\\s|\\||井型|井号|，|,|。|$)",
+          "numeric": false
+        },
+        {
+          "code": "well_model",
+          "pattern": "井\\s*型[：:]\\s*([\\u4e00-\\u9fa5]+?)(?=\\s|\\||井别|井型|井号|，|,|。|$)",
+          "numeric": false
+        },
+        {
+          "code": "design_depth",
+          "pattern": "设计井深[^0-9]{0,6}(\\d+(?:\\.\\d+)?)",
+          "numeric": true
+        },
+        {
+          "code": "total_depth",
+          "pattern": "完钻井深[^0-9]{0,6}(\\d+(?:\\.\\d+)?)",
+          "numeric": true
+        }
+      ],
+      "table_fields": [
+        {
+          "code": "casing_grade",
+          "needles": [
+            "钢级",
+            "壁厚"
+          ],
+          "row_contains": "油层套管",
+          "column": 2,
+          "numeric": false
+        },
+        {
+          "code": "casing_thickness",
+          "needles": [
+            "钢级",
+            "壁厚"
+          ],
+          "row_contains": "油层套管",
+          "column": 3,
+          "numeric": true
+        }
+      ],
+      "kv_tables": [
+        {
+          "first": "名称",
+          "second": "数值",
+          "target": "design_params"
+        }
+      ]
+    },
+    "segments": [
+      {
+        "needles": [
+          "开次"
+        ],
+        "skip_rows": 2,
+        "num_columns": {
+          "casing_round": 0,
+          "bit_size": 1,
+          "casing_size": 2,
+          "casing_thickness": 3,
+          "setting_depth": 4
+        },
+        "str_columns": {}
+      }
+    ]
+  }
+}

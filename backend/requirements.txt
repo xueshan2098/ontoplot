@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+rdflib
+pyshacl
+owlrl
+pypdf
+pdfplumber
+openpyxl
