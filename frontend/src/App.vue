@@ -198,6 +198,20 @@ const validate = ref<{
 } | null>(null)
 const evaluation = ref<Evaluation | null>(null)
 const calibrationSuggestions = ref<CalibrationSuggestion[]>([])
+const evalSnapshots = ref<{
+  id: string
+  timestamp: string
+  version?: string
+  overall?: number
+  schema_f1?: number
+  coverage_f1?: number
+  shacl_conforms?: boolean
+}[]>([])
+const evalCompare = ref<{
+  a: { timestamp: string; overall?: number; schema_f1?: number; coverage_f1?: number }
+  b: { timestamp: string; overall?: number; schema_f1?: number; coverage_f1?: number }
+  deltas: { overall: number | null; schema_f1: number | null; coverage_f1: number | null }
+} | null>(null)
 const intermediate = ref<Intermediate | null>(null)
 const ontoTab = ref<'classes' | 'attributes' | 'relations' | 'rules' | 'actions'>('classes')
 const ontoSearch = ref('')
@@ -569,6 +583,8 @@ async function runEvaluate() {
       stats: Stats
       evaluation: Evaluation
       calibration_suggestions: CalibrationSuggestion[]
+      snapshot: { id: string; timestamp: string; version?: string; overall?: number; schema_f1?: number; coverage_f1?: number; shacl_conforms?: boolean }
+      history: { id: string; timestamp: string; version?: string; overall?: number; schema_f1?: number; coverage_f1?: number; shacl_conforms?: boolean }[]
     }>('/api/v1/evaluate', {
       domain_id: currentDomain.value,
       include_abox: includeAbox.value
@@ -576,11 +592,40 @@ async function runEvaluate() {
     stats.value = data.stats
     evaluation.value = data.evaluation
     calibrationSuggestions.value = data.calibration_suggestions ?? []
+    evalSnapshots.value = data.history ?? []
+    const hist = evalSnapshots.value
+    if (hist.length >= 2) {
+      const a = hist[1]
+      const b = hist[0]
+      evalCompare.value = {
+        a,
+        b,
+        deltas: {
+          overall: deltaNum(a.overall, b.overall),
+          schema_f1: deltaNum(a.schema_f1, b.schema_f1),
+          coverage_f1: deltaNum(a.coverage_f1, b.coverage_f1)
+        }
+      }
+    } else {
+      evalCompare.value = null
+    }
   } catch (e) {
     error.value = String(e)
   } finally {
     running.value = false
   }
+}
+
+function deltaNum(a: number | undefined, b: number | undefined): number | null {
+  if (a === undefined || b === undefined) return null
+  return Math.round((b - a) * 10000) / 10000
+}
+
+function fmtDelta(d: number | null): string {
+  if (d === null) return '—'
+  if (d > 0) return `↑ +${(d * 100).toFixed(1)}%`
+  if (d < 0) return `↓ ${(d * 100).toFixed(1)}%`
+  return '0'
 }
 
 async function applyCalibration() {
@@ -1826,6 +1871,44 @@ watch(ontoSearch, () => {
             <div v-if="evaluation.yield.entities" class="summary">
               <span v-for="(count, key) in evaluation.yield.entities" :key="key" class="badge">{{ key }}：{{ count }}</span>
             </div>
+            <h3 v-if="evalCompare">最近两次对比（较上一次）</h3>
+            <table v-if="evalCompare" class="stats">
+              <thead><tr><th>指标</th><th>上一次</th><th>本次</th><th>变化</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>综合对齐度</td>
+                  <td>{{ ((evalCompare.a.overall ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ ((evalCompare.b.overall ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ fmtDelta(evalCompare.deltas.overall) }}</td>
+                </tr>
+                <tr>
+                  <td>Schema F1</td>
+                  <td>{{ ((evalCompare.a.schema_f1 ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ ((evalCompare.b.schema_f1 ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ fmtDelta(evalCompare.deltas.schema_f1) }}</td>
+                </tr>
+                <tr>
+                  <td>属性覆盖 F1</td>
+                  <td>{{ ((evalCompare.a.coverage_f1 ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ ((evalCompare.b.coverage_f1 ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ fmtDelta(evalCompare.deltas.coverage_f1) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <h3 v-if="evalSnapshots.length">基线快照</h3>
+            <table v-if="evalSnapshots.length" class="stats">
+              <thead><tr><th>时间</th><th>版本</th><th>综合</th><th>Schema F1</th><th>覆盖 F1</th><th>SHACL</th></tr></thead>
+              <tbody>
+                <tr v-for="s in evalSnapshots" :key="s.id">
+                  <td>{{ s.timestamp }}</td>
+                  <td>{{ s.version || '—' }}</td>
+                  <td>{{ ((s.overall ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ ((s.schema_f1 ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ ((s.coverage_f1 ?? 0) * 100).toFixed(1) }}%</td>
+                  <td>{{ s.shacl_conforms ? '通过' : '未通过' }}</td>
+                </tr>
+              </tbody>
+            </table>
           </template>
           <p v-else class="hint">点击“执行评估”查看结果。</p>
         </section>
