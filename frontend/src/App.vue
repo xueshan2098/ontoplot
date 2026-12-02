@@ -249,6 +249,7 @@ interface CandidateObjectProperty {
   range: string
   inverse_of?: string
   meaning?: string
+  source?: string
 }
 
 interface CandidateRelation {
@@ -363,6 +364,22 @@ const keepObjectProps = ref<Set<string>>(new Set())
 const keepRelations = ref<Set<string>>(new Set())
 const keepRules = ref<Set<string>>(new Set())
 const keepActions = ref<Set<string>>(new Set())
+
+function isAutoBridge(op: CandidateObjectProperty): boolean {
+  return op.source === '自动推断' || (op.meaning || '').startsWith('自动推断')
+}
+
+const autoBridgeRows = computed(() =>
+  (activeCandidate.value?.schema.object_properties || [])
+    .map((op, index) => ({ index, op }))
+    .filter(({ op }) => isAutoBridge(op))
+)
+
+const normalObjectPropRows = computed(() =>
+  (activeCandidate.value?.schema.object_properties || [])
+    .map((op, index) => ({ index, op }))
+    .filter(({ op }) => !isAutoBridge(op))
+)
 
 const statLabels: Record<string, string> = {
   documents: '文档数',
@@ -1405,6 +1422,25 @@ function toggleObjectProp(key: string) {
   keepObjectProps.value = next
 }
 
+function updateBridgeLabel(index: number, event: Event) {
+  const c = activeCandidate.value
+  if (!c) return
+  const op = c.schema.object_properties[index]
+  if (!op) return
+  op.label = (event.target as HTMLInputElement).value
+}
+
+function removeBridge(index: number) {
+  const c = activeCandidate.value
+  if (!c) return
+  const op = c.schema.object_properties[index]
+  if (!op) return
+  const key = `${index}:${op.code}`
+  const next = new Set(keepObjectProps.value)
+  next.delete(key)
+  keepObjectProps.value = next
+}
+
 function toggleRelation(name: string) {
   const next = new Set(keepRelations.value)
   if (next.has(name)) next.delete(name)
@@ -2221,17 +2257,33 @@ watch(ontoSearch, () => {
             </table>
 
             <template v-else-if="candTab === 'relations'">
+              <h3>自动桥接（待人工复核）</h3>
+              <p v-if="!autoBridgeRows.length" class="hint">无自动补全的关系。</p>
+              <table v-else class="stats">
+                <thead><tr><th>保留</th><th>名称（可改）</th><th>关系</th><th>定义域</th><th>值域</th><th>说明</th><th></th></tr></thead>
+                <tbody>
+                  <tr v-for="row in autoBridgeRows" :key="row.index">
+                    <td><input type="checkbox" :checked="keepObjectProps.has(`${row.index}:${row.op.code}`)" @change="toggleObjectProp(`${row.index}:${row.op.code}`)" :aria-label="`保留自动桥接 ${row.op.label}`" /></td>
+                    <td><input class="text-input" :value="row.op.label" @input="updateBridgeLabel(row.index, $event)" :aria-label="`自动桥接名称 ${row.op.label}`" /></td>
+                    <td><code>{{ row.op.code }}</code></td>
+                    <td><code>{{ row.op.domain }}</code></td>
+                    <td><code>{{ row.op.range }}</code></td>
+                    <td>{{ row.op.meaning || '—' }}</td>
+                    <td><button class="btn small" @click="removeBridge(row.index)">移除</button></td>
+                  </tr>
+                </tbody>
+              </table>
               <h3>类间关系</h3>
               <table class="stats">
                 <thead><tr><th>保留</th><th>关系</th><th>名称</th><th>定义域</th><th>值域</th><th>含义</th></tr></thead>
                 <tbody>
-                  <tr v-for="(op, i) in activeCandidate.schema.object_properties" :key="i">
-                    <td><input type="checkbox" :checked="keepObjectProps.has(`${i}:${op.code}`)" @change="toggleObjectProp(`${i}:${op.code}`)" :aria-label="`保留关系 ${op.label}`" /></td>
-                    <td><code>{{ op.code }}</code></td>
-                    <td>{{ op.label }}</td>
-                    <td><code>{{ op.domain }}</code></td>
-                    <td><code>{{ op.range }}</code></td>
-                    <td>{{ op.meaning || '—' }}</td>
+                  <tr v-for="row in normalObjectPropRows" :key="row.index">
+                    <td><input type="checkbox" :checked="keepObjectProps.has(`${row.index}:${row.op.code}`)" @change="toggleObjectProp(`${row.index}:${row.op.code}`)" :aria-label="`保留关系 ${row.op.label}`" /></td>
+                    <td><code>{{ row.op.code }}</code></td>
+                    <td>{{ row.op.label }}</td>
+                    <td><code>{{ row.op.domain }}</code></td>
+                    <td><code>{{ row.op.range }}</code></td>
+                    <td>{{ row.op.meaning || '—' }}</td>
                   </tr>
                 </tbody>
               </table>
