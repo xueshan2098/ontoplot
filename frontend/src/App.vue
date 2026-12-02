@@ -2260,6 +2260,7 @@ watch(ontoSearch, () => {
           <p v-else class="hint">加载中…</p>
           <div class="actions">
             <button class="btn" @click="startPackageEdit">编辑领域包（JSON）</button>
+            <a class="btn" :href="`${API}/api/v1/domains/${encodeURIComponent(currentDomain)}/package/export`" target="_blank">导出领域包 JSON</a>
             <button class="btn danger" @click="deleteDomain">删除领域包</button>
           </div>
           <template v-if="pkgEditing">
