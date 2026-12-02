@@ -8,8 +8,11 @@ BACKEND = Path(__file__).resolve().parent.parent
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
+from fastapi.testclient import TestClient
+
 from app.domain import DomainPackage
 from app.gold import GoldClass, GoldField, GoldObjectProperty, GoldStandard
+from app.main import app
 from app.nlq import build_schema_context, extract_sparql, generate_sparql
 
 
@@ -48,6 +51,25 @@ class NlqTests(unittest.TestCase):
         with patch("app.nlq._call_llm_text", return_value="```sparql\nSELECT ?w WHERE { ?w a t:Well }\n```"):
             q = generate_sparql("有哪些井", build_schema_context(_pkg()), "t", "k", "https://x/v1", "m")
         self.assertEqual(q, "SELECT ?w WHERE { ?w a t:Well }")
+
+
+class NlqApiTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+
+    def test_nlq_missing_q_is_validation_error(self):
+        r = self.client.post("/api/v1/nlq", json={"domain_id": "t"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_nlq_no_key_falls_back_to_local(self):
+        with patch("app.main._resolve_domain", return_value=(_pkg(), "t", "")), patch(
+            "app.llm._llm_config", return_value=("", "", "")
+        ):
+            r = self.client.post("/api/v1/nlq", json={"q": "井号", "domain_id": "t"})
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertEqual(body["engine"], "local")
+        self.assertIn("results", body)
 
 
 if __name__ == "__main__":

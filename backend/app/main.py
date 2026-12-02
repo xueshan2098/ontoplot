@@ -911,6 +911,39 @@ def search(payload: dict | None = None):
     return api_error(400, "VALIDATION_ERROR", "不支持的检索模式", f"不支持 mode={mode}（可选 vector / concept）")
 
 
+@app.post("/api/v1/nlq")
+def nlq(payload: dict | None = None):
+    """自然语言→SPARQL 检索：有 LLM key 时生成并执行 SPARQL，否则降级为概念检索。"""
+    q = (payload or {}).get("q", "").strip()
+    if not q:
+        return api_error(400, "VALIDATION_ERROR", "缺少 q 字段")
+    domain_id = (payload or {}).get("domain_id", "").strip()
+    if not domain_id:
+        return api_error(400, "VALIDATION_ERROR", "缺少 domain_id 字段")
+
+    pkg, _, _ = _resolve_domain({"domain_id": domain_id})
+    from .llm import _llm_config
+
+    key, base, model = _llm_config()
+    fallback_reason = ""
+    if key and base:
+        try:
+            from .nlq import build_schema_context, generate_sparql
+
+            sparql = generate_sparql(q, build_schema_context(pkg), pkg.prefix, key, base, model)
+            qr = _run_sparql(_graph(domain_id), sparql)
+            if "error" in qr:
+                return {"engine": "llm", "query": q, "sparql": sparql, "error": qr["error"]}
+            return {"engine": "llm", "query": q, "sparql": sparql, "result": qr}
+        except Exception as exc:
+            fallback_reason = str(exc)
+    else:
+        fallback_reason = "未配置 LLM Key 与 Base URL"
+
+    results = search_concepts(pkg.schema, q, top_k=10)
+    return {"engine": "local", "query": q, "results": results, "fallback_reason": fallback_reason}
+
+
 @app.post("/api/v1/validate")
 def validate(payload: dict | None = None):
     pkg, _, doc_dir = _resolve_domain(payload or {})
