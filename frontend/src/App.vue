@@ -2264,7 +2264,7 @@ watch(ontoSearch, () => {
                 <tbody>
                   <tr v-for="row in autoBridgeRows" :key="row.index">
                     <td><input type="checkbox" :checked="keepObjectProps.has(`${row.index}:${row.op.code}`)" @change="toggleObjectProp(`${row.index}:${row.op.code}`)" :aria-label="`保留自动桥接 ${row.op.label}`" /></td>
-                    <td><input class="text-input" :value="row.op.label" @input="updateBridgeLabel(row.index, $event)" :aria-label="`自动桥接名称 ${row.op.label}`" /></td>
+                    <td><input class="edit-input" :value="row.op.label" @input="updateBridgeLabel(row.index, $event)" :aria-label="`自动桥接名称 ${row.op.label}`" /></td>
                     <td><code>{{ row.op.code }}</code></td>
                     <td><code>{{ row.op.domain }}</code></td>
                     <td><code>{{ row.op.range }}</code></td>
