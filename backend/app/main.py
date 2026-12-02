@@ -456,6 +456,14 @@ def get_domain_package(domain_id: str):
     return load_package(p).to_dict()
 
 
+@app.get("/api/v1/domains/{domain_id}/package/export")
+def export_domain_package(domain_id: str):
+    p = PACKAGES_DIR / f"{domain_id}.json"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="领域包不存在，请先上传或发布版本")
+    return FileResponse(str(p), media_type="application/json", filename=f"{domain_id}_package.json")
+
+
 @app.put("/api/v1/domains/{domain_id}/package")
 def update_domain_package(domain_id: str, payload: dict):
     pkg = DomainPackage.from_dict(payload)

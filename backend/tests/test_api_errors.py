@@ -66,6 +66,21 @@ class ApiErrorTests(unittest.TestCase):
         self.assertIn("spreadsheetml", response.headers["content-type"])
         self.assertIn(".xlsx", response.headers["content-disposition"])
 
+    def test_export_package_downloads_json(self):
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            import json
+            from pathlib import Path
+
+            Path(tmp, "t.json").write_text(json.dumps({"id": "t", "name": "t"}), encoding="utf-8")
+            with patch("app.main.PACKAGES_DIR", Path(tmp)):
+                response = self.client.get("/api/v1/domains/t/package/export")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("json", response.headers["content-type"])
+        self.assertIn("t_package.json", response.headers["content-disposition"])
+
     def test_sparql_invalid_query_is_sparql_error(self):
         body = self._assert_error_envelope(
             self.client.post("/api/v1/sparql", json={"query": "附带", "domain_id": "frac"}),
