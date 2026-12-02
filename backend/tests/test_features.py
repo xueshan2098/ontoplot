@@ -206,6 +206,18 @@ class TestLlmCandidates(unittest.TestCase):
         self.assertEqual(len(bridges), 2)
         self.assertTrue(all(op.domain == "t:Root" and op.range != "t:Root" for op in bridges))
 
+    def test_link_orphan_classes_marks_source(self):
+        classes = [GoldClass("t:Root", "根"), GoldClass("t:A", "甲"), GoldClass("t:B", "乙")]
+        pkg = DomainPackage("t", "t", ONT, "t", GoldStandard(classes, [], [], [], [], []), {})
+        llm._link_orphan_classes(pkg)
+        bridges = [op for op in pkg.schema.object_properties if (op.meaning or "").startswith("自动推断")]
+        self.assertTrue(bridges)
+        self.assertTrue(all(op.source == "自动推断" for op in bridges))
+
+        pkg2 = DomainPackage.from_dict(pkg.to_dict())
+        bridges2 = [op for op in pkg2.schema.object_properties if (op.meaning or "").startswith("自动推断")]
+        self.assertTrue(all(op.source == "自动推断" for op in bridges2))
+
     def test_llm_to_package_auto_adds_missing_class(self):
         data = {
             "name": "t",

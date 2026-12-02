@@ -364,6 +364,7 @@ def _link_orphan_classes(pkg: DomainPackage) -> DomainPackage:
                 range=target,
                 inverse_of="",
                 meaning="自动推断：补齐跨章节关联，待人工复核",
+                source="自动推断",
             )
         )
     return pkg

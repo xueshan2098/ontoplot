@@ -81,6 +81,7 @@ class GoldObjectProperty:
     range: str
     inverse_of: str = ""
     meaning: str = ""
+    source: str = ""
 
 
 @dataclass
