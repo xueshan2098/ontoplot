@@ -11,6 +11,7 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, XSD
 from pyshacl import validate
 
+from app import pipeline
 from app.gold import GoldClass, GoldField, GoldStandard
 from app.shaclbuild import build_shacl
 from app.shaclreport import parse_shacl_report
@@ -81,3 +82,9 @@ class ShaclReportTests(unittest.TestCase):
         violations = parse_shacl_report(results_graph)
         self.assertEqual(len(violations), 2)
         self.assertTrue(all("重复赋值" in v["constraint_label"] for v in violations))
+
+    def test_validate_shacl_returns_structured_result(self):
+        result = pipeline.validate_shacl(_violating_graph(), _shapes())
+        self.assertIs(result["conforms"], False)
+        self.assertTrue(len(result["violations"]) >= 1)
+        self.assertIsInstance(result["results_text"], str)

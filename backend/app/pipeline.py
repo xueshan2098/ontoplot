@@ -16,6 +16,7 @@ from .extract import extract_entities, merge_records, normalize_extraction
 from .owlbuild import build_ontology
 from .report import build_report
 from .shaclbuild import build_shacl
+from .shaclreport import parse_shacl_report
 from .swrlbuild import build_swrl, count_swrl_rules
 
 for _s in (sys.stdout, sys.stderr):
@@ -29,6 +30,18 @@ for _s in (sys.stdout, sys.stderr):
 ABOX_MAX_CHARS = 8000
 ABOX_MAX_SOURCE_CHARS = 100_000
 ABOX_MAX_WORKERS = 3
+
+
+def validate_shacl(data_graph, shapes_graph) -> dict:
+    """运行 pyshacl 并返回结构化校验结果（conforms / violations / results_text）。"""
+    from pyshacl import validate
+
+    conforms, results_graph, results_text = validate(data_graph, shacl_graph=shapes_graph, inference="none")
+    return {
+        "conforms": bool(conforms),
+        "violations": parse_shacl_report(results_graph),
+        "results_text": (results_text or "")[:3000],
+    }
 
 
 def merge_wells(wells, root_id_field="well_id", child_id_field="stage_no"):
@@ -239,12 +252,9 @@ def run(
 
     shacl_result = {}
     try:
-        from pyshacl import validate
-
         g_rt = Graph()
         g_rt.parse(str(owl_path))
-        conforms, _, results_text = validate(g_rt, shacl_graph=shapes, inference="none")
-        shacl_result = {"conforms": bool(conforms), "results_text": results_text[:3000]}
+        shacl_result = validate_shacl(g_rt, shapes)
     except Exception as exc:
         shacl_result = {"error": str(exc)}
 
