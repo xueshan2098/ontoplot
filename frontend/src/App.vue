@@ -206,6 +206,7 @@ const ONTO_PAGE_SIZE = 20
 const owlFileSelected = ref('')
 const owlLoading = ref(false)
 const owlFileInput = ref<HTMLInputElement | null>(null)
+const owlSummary = ref<Record<string, unknown> | null>(null)
 
 interface DomainMeta {
   id: string
@@ -770,14 +771,43 @@ async function onOwlFilePicked(e: Event) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const summary = await res.json()
     owlFileSelected.value = file.name
+    owlSummary.value = summary
     intermediate.value = owlToIntermediate(summary)
   } catch (e) {
     owlFileSelected.value = ''
+    owlSummary.value = null
     intermediate.value = null
     error.value = String(e)
   } finally {
     owlLoading.value = false
     input.value = ''
+  }
+}
+
+async function exportOwlExcel() {
+  if (!owlSummary.value) {
+    error.value = '请先选择 OWL 本体文件'
+    return
+  }
+  try {
+    const res = await fetch(`${API}/api/v1/export/excel-summary`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ summary: owlSummary.value })
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    const base = String(owlSummary.value.file || 'ontology').replace(/\.[^.]+$/, '') || 'ontology'
+    a.download = `${base}.xlsx`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    error.value = String(e)
   }
 }
 
@@ -1873,7 +1903,7 @@ watch(ontoSearch, () => {
           <div class="actions">
             <button class="btn small" @click="pickOwlFile">选择owl本体文件</button>
             <span v-if="owlFileSelected" class="hint">已加载：{{ owlFileSelected }}</span>
-            <span v-else class="hint">请先选择 OWL 本体文件。</span>
+            <span v-else class="hint">←请先选择 OWL 本体文件</span>
           </div>
           <div class="actions search-row">
             <input
@@ -1890,7 +1920,7 @@ watch(ontoSearch, () => {
             <button class="btn small primary" :disabled="searching" @click="runSearch">
               {{ searching ? '检索中…' : '检索' }}
             </button>
-            <a class="btn small" :href="`${API}/api/v1/export/excel?domain_id=${currentDomain}`" target="_blank">导出Excel</a>
+            <button class="btn small" :disabled="!owlSummary" @click="exportOwlExcel">导出Excel</button>
           </div>
           <p v-if="searchMsg" class="hint">{{ searchMsg }}</p>
           <table v-if="searchResults.length" class="stats">
@@ -2054,7 +2084,7 @@ watch(ontoSearch, () => {
           </div>
           <OntologyGraph v-if="owlFileSelected && intermediate" :data="intermediate" :domain-id="currentDomain" @saved="refreshOntology" />
           <div v-else class="actions">
-            <p class="hint">请先选择 OWL 本体文件。</p>
+            <p class="hint">←请先选择 OWL 本体文件</p>
           </div>
         </section>
 

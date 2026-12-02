@@ -739,6 +739,23 @@ def export_excel(domain_id: str):
     )
 
 
+@app.post("/api/v1/export/excel-summary")
+def export_excel_summary(payload: dict | None = None):
+    """把前端加载的 OWL 摘要导出为 Excel（随所选 OWL 本体文件变化）。"""
+    from .excel_export import summary_to_xlsx_bytes
+
+    summary = (payload or {}).get("summary")
+    if not isinstance(summary, dict):
+        return api_error(400, "VALIDATION_ERROR", "缺少 summary 字段")
+    name = str(summary.get("file") or "ontology").rsplit(".", 1)[0] or "ontology"
+    data = summary_to_xlsx_bytes(summary)
+    return Response(
+        content=data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={name}.xlsx"},
+    )
+
+
 @app.post("/api/v1/sparql")
 def sparql(payload: dict):
     query = (payload or {}).get("query", "")

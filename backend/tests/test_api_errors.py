@@ -33,6 +33,39 @@ class ApiErrorTests(unittest.TestCase):
             "VALIDATION_ERROR",
         )
 
+    def test_export_excel_summary_requires_summary(self):
+        self._assert_error_envelope(
+            self.client.post("/api/v1/export/excel-summary", json={}),
+            400,
+            "VALIDATION_ERROR",
+        )
+
+    def test_export_excel_summary_returns_xlsx(self):
+        response = self.client.post(
+            "/api/v1/export/excel-summary",
+            json={
+                "summary": {
+                    "file": "drilling.owl",
+                    "classes": [{"iri": "t:Well", "label": "井", "definition": ""}],
+                    "data_properties": [
+                        {
+                            "iri": "t:well_id",
+                            "label": "井号",
+                            "domain": "t:Well",
+                            "range": "http://www.w3.org/2001/XMLSchema#string",
+                        }
+                    ],
+                    "object_properties": [],
+                    "rules": [],
+                    "actions": [],
+                    "individuals": [],
+                }
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("spreadsheetml", response.headers["content-type"])
+        self.assertIn(".xlsx", response.headers["content-disposition"])
+
     def test_sparql_invalid_query_is_sparql_error(self):
         body = self._assert_error_envelope(
             self.client.post("/api/v1/sparql", json={"query": "附带", "domain_id": "frac"}),

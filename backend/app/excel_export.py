@@ -51,3 +51,49 @@ def ontology_to_xlsx_bytes(pkg) -> bytes:
     buf = BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def summary_to_xlsx_bytes(summary: dict) -> bytes:
+    """把 parse_owl_summary 的结构化摘要导出为多 sheet 的 Excel 工作簿。"""
+    sheets = {
+        "类": [["IRI", "名称", "定义"]],
+        "数据属性": [["IRI", "名称", "定义域", "值域"]],
+        "对象属性": [["IRI", "名称", "定义域", "值域"]],
+        "规则": [["RID", "名称", "类型", "逻辑", "输出", "目标类"]],
+        "动作": [["AID", "名称", "类型", "触发规则", "触发条件", "内容", "目标类"]],
+        "个体": [["IRI", "类型"]],
+    }
+    for c in summary.get("classes", []) or []:
+        sheets["类"].append([c.get("iri", ""), c.get("label", ""), c.get("definition", "")])
+    for p in summary.get("data_properties", []) or []:
+        sheets["数据属性"].append([p.get("iri", ""), p.get("label", ""), p.get("domain", ""), p.get("range", "")])
+    for p in summary.get("object_properties", []) or []:
+        sheets["对象属性"].append([p.get("iri", ""), p.get("label", ""), p.get("domain", ""), p.get("range", "")])
+    for r in summary.get("rules", []) or []:
+        sheets["规则"].append(
+            [r.get("rid", ""), r.get("name", ""), r.get("rule_type", ""), r.get("logic", ""), r.get("output", ""), r.get("target_class", "")]
+        )
+    for a in summary.get("actions", []) or []:
+        sheets["动作"].append(
+            [
+                a.get("aid", ""),
+                a.get("name", ""),
+                a.get("action_type", ""),
+                a.get("trigger_rule", ""),
+                a.get("trigger_condition", ""),
+                a.get("content", ""),
+                a.get("target_class", ""),
+            ]
+        )
+    for ind in summary.get("individuals", []) or []:
+        sheets["个体"].append([ind.get("iri", ""), ";".join(ind.get("types", []) or [])])
+
+    wb = Workbook()
+    wb.remove(wb.active)
+    for name, rows in sheets.items():
+        ws = wb.create_sheet(title=name)
+        for row in rows:
+            ws.append(row)
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
