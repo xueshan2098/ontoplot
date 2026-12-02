@@ -194,6 +194,7 @@ const validate = ref<{
   coverage: Record<string, { name: string; class: string; populated: number; total: number }>
   provenance: { classes: { total: number; with_source: number; pending: number; avg_confidence: number }; fields: { total: number; with_source: number; pending: number; avg_confidence: number } }
   value_range_violations: { code: string; value: unknown; min: number | null; max: number | null; entity?: string; record?: unknown }[]
+  violations: { severity: string; focus_node: string; path: string; value: string; constraint_label: string; message: string }[]
 } | null>(null)
 const evaluation = ref<Evaluation | null>(null)
 const calibrationSuggestions = ref<CalibrationSuggestion[]>([])
@@ -517,7 +518,7 @@ async function runValidate() {
   try {
     const data = await post<{
       stats: Stats
-      shacl: { conforms?: boolean }
+      shacl: { conforms?: boolean; violations?: { severity: string; focus_node: string; path: string; value: string; constraint_label: string; message: string }[] }
       report: {
         conflicts: { entity: string; field: string; values: unknown[] }[]
         coverage: Record<string, { name: string; class: string; populated: number; total: number }>
@@ -531,7 +532,8 @@ async function runValidate() {
       conflicts: data.report.conflicts,
       coverage: data.report.coverage,
       provenance: data.report.provenance,
-      value_range_violations: data.report.value_range_violations
+      value_range_violations: data.report.value_range_violations,
+      violations: data.shacl.violations ?? []
     }
   } catch (e) {
     error.value = String(e)
@@ -1643,6 +1645,19 @@ watch(ontoSearch, () => {
                   <td>{{ v.min ?? '−∞' }} ~ {{ v.max ?? '+∞' }}</td>
                   <td>{{ v.entity || '—' }}</td>
                   <td>{{ v.record ?? '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <h3 v-if="validate.violations.length">SHACL 违规明细</h3>
+            <table v-if="validate.violations.length" class="stats">
+              <thead><tr><th>级别</th><th>主体</th><th>属性</th><th>值</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr v-for="(v, i) in validate.violations" :key="i">
+                  <td><span class="badge" :class="v.severity === '违规' ? 'warn' : 'ok'">{{ v.severity || '—' }}</span></td>
+                  <td><code>{{ localName(v.focus_node) || '—' }}</code></td>
+                  <td><code>{{ localName(v.path) || '—' }}</code></td>
+                  <td>{{ v.value || '—' }}</td>
+                  <td>{{ v.constraint_label || v.message || '—' }}</td>
                 </tr>
               </tbody>
             </table>
