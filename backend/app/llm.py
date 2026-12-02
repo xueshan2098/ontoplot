@@ -313,20 +313,45 @@ def _mark_review(pkg: DomainPackage, status: str) -> DomainPackage:
 
 
 def _link_orphan_classes(pkg: DomainPackage) -> DomainPackage:
-    """为未出现在任何 object_property 中的类补一条指向根类的低置信关联。"""
+    """为不连通的类/类簇补一条指向根类的低置信桥接关联。"""
     classes = pkg.schema.classes
     if not classes:
         return pkg
     root = classes[0].iri
-    connected = set()
+    class_iris = {c.iri for c in classes}
+    adj = {c.iri: set() for c in classes}
     for op in pkg.schema.object_properties:
-        connected.add(op.domain)
-        connected.add(op.range)
+        if op.domain in class_iris and op.range in class_iris:
+            adj[op.domain].add(op.range)
+            adj[op.range].add(op.domain)
     used_codes = {op.code for op in pkg.schema.object_properties}
+
+    seen = set()
+    components = []
     for c in classes:
-        if c.iri in connected:
+        if c.iri in seen:
             continue
-        local = c.iri.split(":")[-1]
+        stack = [c.iri]
+        seen.add(c.iri)
+        comp = []
+        while stack:
+            x = stack.pop()
+            comp.append(x)
+            for y in adj[x]:
+                if y not in seen:
+                    seen.add(y)
+                    stack.append(y)
+        components.append(comp)
+
+    by_iri = {c.iri: c for c in classes}
+    for comp in components:
+        if root in comp:
+            continue
+        target = next((iri for iri in comp if iri != root), comp[0])
+        tc = by_iri.get(target)
+        if tc is None:
+            continue
+        local = target.split(":")[-1]
         code = "has" + local
         while code in used_codes:
             code += "X"
@@ -334,11 +359,11 @@ def _link_orphan_classes(pkg: DomainPackage) -> DomainPackage:
         pkg.schema.object_properties.append(
             GoldObjectProperty(
                 code=code,
-                label=f"关联{c.zh}",
+                label=f"关联{tc.zh}",
                 domain=root,
-                range=c.iri,
+                range=target,
                 inverse_of="",
-                meaning="自动推断：文档未生成明确关系，待人工复核",
+                meaning="自动推断：补齐跨章节关联，待人工复核",
             )
         )
     return pkg

@@ -149,6 +149,32 @@ class TestReportProvenance(unittest.TestCase):
 
 
 class TestLlmCandidates(unittest.TestCase):
+    def _connected_components(self, pkg):
+        classes = pkg.schema.classes
+        idx = {c.iri for c in classes}
+        adj = {c.iri: set() for c in classes}
+        for op in pkg.schema.object_properties:
+            if op.domain in idx and op.range in idx:
+                adj[op.domain].add(op.range)
+                adj[op.range].add(op.domain)
+        seen = set()
+        components = []
+        for iri in adj:
+            if iri in seen:
+                continue
+            stack = [iri]
+            seen.add(iri)
+            size = 0
+            while stack:
+                x = stack.pop()
+                size += 1
+                for y in adj[x]:
+                    if y not in seen:
+                        seen.add(y)
+                        stack.append(y)
+            components.append(size)
+        return components
+
     def test_link_orphan_classes(self):
         classes = [
             GoldClass("t:Wellbore", "井筒"),
@@ -162,6 +188,23 @@ class TestLlmCandidates(unittest.TestCase):
         ranges = {op.range for op in pkg.schema.object_properties}
         self.assertIn("t:Centralizer", ranges)
         self.assertEqual(pkg.schema.object_properties[1].domain, "t:Wellbore")
+
+    def test_link_orphan_classes_bridges_disconnected_islands(self):
+        classes = [
+            GoldClass("t:Root", "根"),
+            GoldClass("t:A", "甲"),
+            GoldClass("t:B", "乙"),
+            GoldClass("t:C", "丙"),
+        ]
+        fields = []
+        ops = [GoldObjectProperty("ab", "甲乙", "t:A", "t:B", "", "")]
+        pkg = DomainPackage("t", "t", ONT, "t", GoldStandard(classes, fields, [], [], [], ops), {})
+        llm._link_orphan_classes(pkg)
+        components = self._connected_components(pkg)
+        self.assertEqual(components, [4])
+        bridges = [op for op in pkg.schema.object_properties if (op.meaning or "").startswith("自动推断")]
+        self.assertEqual(len(bridges), 2)
+        self.assertTrue(all(op.domain == "t:Root" and op.range != "t:Root" for op in bridges))
 
     def test_llm_to_package_auto_adds_missing_class(self):
         data = {
