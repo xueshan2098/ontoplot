@@ -143,12 +143,14 @@ const sparqlResult = ref('')
 const sparqlAsk = ref<boolean | null>(null)
 const sparqlRows = ref<Record<string, string>[]>([])
 const sparqlVars = ref<string[]>([])
+const sparqlHint = ref('')
 const sparqlTemplate = ref('')
 const sparqlIsDefault = computed(() => sparqlQuery.value === DEFAULT_SPARQL)
 const reasonProfile = ref<'rdfs' | 'owl_rl' | 'hermit' | 'pellet' | 'elk'>('rdfs')
 const reasonQuery = ref('')
 const reasonResult = ref('')
 const reasonData = ref<Record<string, unknown> | null>(null)
+const reasonQueryError = ref('')
 const reasoning = ref(false)
 const reasonFilterInvalid = ref(true)
 
@@ -425,7 +427,8 @@ async function post<T>(url: string, body: unknown, timeoutMs = 0): Promise<T> {
     let detail = res.statusText
     try {
       const data = await res.json()
-      if (data && typeof data.detail === 'string') detail = data.detail
+      if (data && typeof data.message === 'string') detail = data.message
+      else if (data && typeof data.detail === 'string') detail = data.detail
     } catch {
       /* ignore */
     }
@@ -445,7 +448,8 @@ async function put<T>(url: string, body: unknown, timeoutMs = 0): Promise<T> {
     let detail = res.statusText
     try {
       const data = await res.json()
-      if (data && typeof data.detail === 'string') detail = data.detail
+      if (data && typeof data.message === 'string') detail = data.message
+      else if (data && typeof data.detail === 'string') detail = data.detail
     } catch {
       /* ignore */
     }
@@ -465,7 +469,8 @@ async function requestJson<T>(url: string, method: string, body?: unknown, timeo
     let detail: unknown = res.statusText
     try {
       const data = await res.json()
-      if (data && data.detail !== undefined) detail = data.detail
+      if (data && typeof data.message === 'string') detail = data.message
+      else if (data && data.detail !== undefined) detail = data.detail
     } catch {
       /* ignore */
     }
@@ -579,12 +584,19 @@ async function applyCalibration() {
   }
 }
 
+function sparqlLooksNatural(query: string): boolean {
+  const q = (query || '').trim()
+  if (!q) return false
+  return !/\b(prefix|select|ask|construct|describe|where|filter|optional|union|order\s+by|group\s+by|bind|values|limit|offset)\b/i.test(q)
+}
+
 async function runSparql() {
   error.value = ''
   sparqlAsk.value = null
   sparqlRows.value = []
   sparqlVars.value = []
   sparqlResult.value = ''
+  sparqlHint.value = ''
   try {
     const data = await post<{ type: string; result?: boolean; rows?: Record<string, string>[]; vars?: string[] }>(
       '/api/v1/sparql',
@@ -600,6 +612,9 @@ async function runSparql() {
     }
   } catch (e) {
     error.value = String(e)
+    sparqlHint.value = sparqlLooksNatural(sparqlQuery.value)
+      ? '检测到自然语言输入：请到「本体语义浏览」面板的检索框做语义检索，或改用 SPARQL 语法。'
+      : ''
   }
 }
 
@@ -622,6 +637,7 @@ async function runReason() {
   reasoning.value = true
   reasonResult.value = ''
   reasonData.value = null
+  reasonQueryError.value = ''
   try {
     const data = await post<Record<string, unknown>>('/api/v1/reason', {
       domain_id: currentDomain.value,
@@ -631,6 +647,13 @@ async function runReason() {
     })
     reasonData.value = data
     reasonResult.value = JSON.stringify(data, null, 2)
+    const qe = data.query_error
+    if (typeof qe === 'string' && qe) {
+      const prefix = sparqlLooksNatural(reasonQuery.value)
+        ? '附带查询疑似自然语言，请改用「本体语义浏览」面板的检索框；'
+        : '附带 SPARQL 查询执行失败：'
+      reasonQueryError.value = prefix + qe
+    }
   } catch (e) {
     error.value = String(e)
   } finally {
@@ -1744,6 +1767,7 @@ watch(ontoSearch, () => {
             <button class="btn primary" @click="runSparql">执行查询</button>
             <button class="btn" :disabled="sparqlIsDefault" @click="resetSparql">恢复默认查询</button>
           </div>
+          <p v-if="sparqlHint" class="hint">{{ sparqlHint }}</p>
           <p v-if="sparqlAsk !== null" class="ask-badge" :class="sparqlAsk ? 'ask-true' : 'ask-false'">
             {{ sparqlAsk ? '是（True）' : '否（False）' }}
           </p>
@@ -1789,6 +1813,7 @@ watch(ontoSearch, () => {
               </tr>
             </tbody>
           </table>
+          <p v-if="reasonQueryError" class="error">{{ reasonQueryError }}</p>
           <pre v-if="reasonResult" class="result">{{ reasonResult }}</pre>
         </section>
 
