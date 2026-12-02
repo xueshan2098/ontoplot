@@ -102,6 +102,104 @@ class LlmAboxTests(unittest.TestCase):
         with mock.patch("app.llm._llm_config", return_value=("", "", "")):
             self.assertIsNone(extract_abox_via_llm("文档文本", self._entities(), "https://example.org/ont/t", "t"))
 
+    def _gold(self):
+        return GoldStandard(
+            classes=[GoldClass("t:Order", "订单"), GoldClass("t:Item", "物料")],
+            attributes=[
+                GoldField("order_id", "订单号", "-", "xsd:string", "t:Order"),
+                GoldField("item_no", "物料号", "-", "xsd:string", "t:Item"),
+                GoldField("qty", "数量", "-", "xsd:decimal", "t:Item"),
+            ],
+            relations=[],
+            rules=[],
+            actions=[],
+            object_properties=[GoldObjectProperty("hasItem", "含物料", "t:Order", "t:Item", "", "")],
+        )
+
+    def test_extract_abox_drops_invalid_numeric_field(self):
+        llm_out = {
+            "records": [
+                {
+                    "entity_key": "order",
+                    "order_id": "O1",
+                    "item": [{"item_no": "A01", "qty": "整段长文本"}],
+                }
+            ]
+        }
+        with mock.patch("app.llm._llm_config", return_value=("k", "https://e", "m")), mock.patch(
+            "app.llm._call_llm", return_value=llm_out
+        ):
+            records = extract_abox_via_llm(
+                "文档文本", self._entities(), "https://example.org/ont/t", "t", gold=self._gold()
+            )
+        self.assertEqual(len(records), 1)
+        self.assertNotIn("qty", records[0]["item"][0])
+
+    def test_extract_abox_skips_root_with_narrative_id(self):
+        llm_out = {
+            "records": [
+                {
+                    "entity_key": "order",
+                    "order_id": "风险类别风险识别条件符合项。",
+                    "item": [],
+                }
+            ]
+        }
+        with mock.patch("app.llm._llm_config", return_value=("k", "https://e", "m")), mock.patch(
+            "app.llm._call_llm", return_value=llm_out
+        ):
+            records = extract_abox_via_llm(
+                "文档文本", self._entities(), "https://example.org/ont/t", "t", gold=self._gold()
+            )
+        self.assertEqual(records, [])
+
+    def test_extract_abox_skips_child_with_invalid_numeric_id(self):
+        entities = normalize_extraction(
+            {
+                "entities": [
+                    {"key": "well", "class_iri": "t:Well", "id_field": "well_id", "root": True, "prefix": "doc_"},
+                    {
+                        "key": "seg",
+                        "class_iri": "t:Segment",
+                        "id_field": "stage_no",
+                        "parent": "well",
+                        "link_property": "hasSegment",
+                        "prefix": "doc_",
+                        "tables": [{"needles": ["段"], "skip_rows": 1, "num_columns": {"net": 1}}],
+                    },
+                ]
+            }
+        )
+        gold = GoldStandard(
+            classes=[GoldClass("t:Well", "井"), GoldClass("t:Segment", "段")],
+            attributes=[
+                GoldField("well_id", "井号", "-", "xsd:string", "t:Well"),
+                GoldField("stage_no", "段号", "-", "xsd:integer", "t:Segment", is_key=True),
+                GoldField("net", "净液量", "m3", "xsd:decimal", "t:Segment"),
+            ],
+            relations=[],
+            rules=[],
+            actions=[],
+            object_properties=[GoldObjectProperty("hasSegment", "分段", "t:Well", "t:Segment", "", "")],
+        )
+        llm_out = {
+            "records": [
+                {
+                    "entity_key": "well",
+                    "well_id": "W1",
+                    "seg": [{"stage_no": "整段长文本", "net": 5.0}],
+                }
+            ]
+        }
+        with mock.patch("app.llm._llm_config", return_value=("k", "https://e", "m")), mock.patch(
+            "app.llm._call_llm", return_value=llm_out
+        ):
+            records = extract_abox_via_llm(
+                "文档文本", entities, "https://example.org/ont/t", "t", gold=gold
+            )
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["seg"], [])
+
 
 class AboxMergeTests(unittest.TestCase):
     def _entities(self):

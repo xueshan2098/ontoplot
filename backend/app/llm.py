@@ -533,6 +533,8 @@ ABOX_SYSTEM = (
     "该根实体的 id 属性值，以及子实体列表（子实体 key 作为列表名，元素为子记录对象）。"
     "请优先从正文（段落、叙述性文字，而非表格）中抽取字段值：每个字段已给出 code/name/definition/unit，"
     "输出时用 code 作为键、值为抽取到的内容；数值字段直接输出数字（不加单位）。"
+    "id 字段必须是简短标识（如井号、段号），严禁输出整段文字、表头、单位或描述。"
+    "数值字段只输出数字；遇到单位、表头、描述性文字时，请省略该字段，而不是把文本填进去。"
     "只抽取文档中真实出现的值，宁缺毋滥。"
     "实体结构：<structure>"
 )
@@ -571,6 +573,30 @@ def _abox_structure(entities, gold=None) -> list:
     return out
 
 
+def _looks_narrative(value) -> bool:
+    s = (str(value) if value is not None else "").strip()
+    if not s:
+        return False
+    if len(s) > 80:
+        return True
+    return any(ch in s for ch in "。，；：！？、\n\r")
+
+
+def _valid_abox_id(value, datatype) -> bool:
+    if value is None:
+        return False
+    s = str(value).strip()
+    if not s:
+        return False
+    if datatype in ("xsd:decimal", "xsd:integer"):
+        try:
+            float(s)
+            return True
+        except (TypeError, ValueError):
+            return False
+    return not _looks_narrative(s)
+
+
 def extract_abox_via_llm(doc_text, entities, ontology_iri, prefix, gold=None):
     """用 LLM 从文档文本抽取实例（ABox），返回根记录列表；失败或无 key 返回 None。"""
     entities = list(entities or [])
@@ -584,8 +610,14 @@ def extract_abox_via_llm(doc_text, entities, ontology_iri, prefix, gold=None):
     structure = json.dumps(_abox_structure(entities, gold), ensure_ascii=False)
     if gold is not None:
         numeric_codes = {f.code for f in getattr(gold, "attributes", []) if f.datatype in ("xsd:decimal", "xsd:integer")}
+        field_datatypes = {f.code: f.datatype for f in getattr(gold, "attributes", [])}
     else:
         numeric_codes = {c for e in entities for t in (e.tables or []) for c in ((t or {}).get("num_columns") or {})}
+        field_datatypes = {}
+    children_by_parent = {}
+    for e in entities:
+        if not e.root and e.parent:
+            children_by_parent.setdefault(e.parent, []).append(e)
     system = ABOX_SYSTEM.replace("<structure>", structure)
     try:
         data = _call_llm(doc_text, prefix, key, base, model, system=system, timeout=ABOX_LLM_TIMEOUT)
@@ -599,12 +631,14 @@ def extract_abox_via_llm(doc_text, entities, ontology_iri, prefix, gold=None):
             return None
         out = {}
         for k, v in rec.items():
-            if k in numeric_codes and v not in (None, ""):
+            if k in numeric_codes:
+                if v in (None, ""):
+                    continue
                 try:
                     out[k] = float(v)
                     continue
                 except (TypeError, ValueError):
-                    pass
+                    continue
             if isinstance(v, dict):
                 v = coerce(v)
                 if v is None:
@@ -621,6 +655,22 @@ def extract_abox_via_llm(doc_text, entities, ontology_iri, prefix, gold=None):
             out[k] = v
         return out
 
+    def prune(node, entity):
+        if not isinstance(node, dict):
+            return None
+        if not _valid_abox_id(node.get(entity.id_field), field_datatypes.get(entity.id_field)):
+            return None
+        for child in children_by_parent.get(entity.key, []):
+            lst = node.get(child.key)
+            if isinstance(lst, list):
+                kept = []
+                for item in lst:
+                    item = prune(item, child)
+                    if item is not None:
+                        kept.append(item)
+                node[child.key] = kept
+        return node
+
     result = []
     for rec in data["records"]:
         if not isinstance(rec, dict):
@@ -632,11 +682,12 @@ def extract_abox_via_llm(doc_text, entities, ontology_iri, prefix, gold=None):
         rec = coerce(rec)
         if rec is None:
             return None
+        rec = prune(rec, root)
+        if rec is None:
+            continue
         rec.pop("entity_key", None)
         rec["_root"] = root_key
         rec.setdefault("source", "llm")
-        if not rec.get(root.id_field):
-            return None
         result.append(rec)
     return result
 
