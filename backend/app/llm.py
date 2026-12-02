@@ -79,6 +79,9 @@ def _collect_text(doc_dir, max_chars=16000) -> str:
     return text[:max_chars]
 
 
+ABOX_LLM_TIMEOUT = 30
+
+
 def _llm_config():
     """读取 LLM 配置：统一走 settings（环境变量/.env 优先，其次 data/llm_config.json）。"""
     from .settings import llm_config
@@ -93,7 +96,7 @@ def _embedding_config():
     return embedding_config()
 
 
-def _call_llm(text: str, prefix: str, key: str, base: str, model: str, system: str = None, temperature: float = 0.0) -> dict:
+def _call_llm(text: str, prefix: str, key: str, base: str, model: str, system: str = None, temperature: float = 0.0, timeout: float = 90) -> dict:
     system_prompt = (system or SYSTEM_PROMPT).replace("<prefix>", prefix)
     payload = {
         "model": model,
@@ -113,7 +116,7 @@ def _call_llm(text: str, prefix: str, key: str, base: str, model: str, system: s
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=90) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             out = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "ignore")[:400]
@@ -266,6 +269,7 @@ def _llm_to_package(data: dict, domain_id: str, name: str, ontology_iri: str) ->
     for i, r in enumerate(rules, 1):
         rid_map[r.rid] = f"R{i:02d}"
         r.rid = f"R{i:02d}"
+    _ensure_unique_rule_names(rules)
 
     actions = sorted(actions, key=lambda a: (a.name or "", a.aid or ""))
     for i, a in enumerate(actions, 1):
@@ -349,6 +353,45 @@ def validate_draft(draft: dict) -> list:
         if not isinstance(draft.get(key), list):
             errors.append(f"缺少 {key} 数组")
     return errors
+
+
+def _is_check_detail_target(target_class: str) -> bool:
+    text = (target_class or "").lower()
+    return any(k in text for k in ("checkdetail", "rulecheck", "校验明细"))
+
+
+def _ensure_unique_rule_names(rules) -> list:
+    """确保业务规则名在包内唯一；校验明细类目标规则优先加“（校验明细）”。"""
+    if not rules:
+        return rules
+    for r in rules:
+        if not (r.name or "").strip():
+            r.name = "未命名规则"
+
+    groups: dict = {}
+    for r in rules:
+        groups.setdefault(r.name.strip(), []).append(r)
+
+    ordered = []
+    for name, group in groups.items():
+        ordered.extend(group)
+        if len(group) <= 1:
+            continue
+        for r in group:
+            if _is_check_detail_target(r.target_class):
+                r.name = f"{name}（校验明细）"
+
+    used = set()
+    for r in ordered:
+        base = r.name.strip()
+        candidate = base
+        n = 1
+        while candidate in used:
+            n += 1
+            candidate = f"{base}（{n}）"
+        r.name = candidate
+        used.add(candidate)
+    return rules
 
 
 def _merge_by_key(items: list) -> list:
@@ -545,7 +588,7 @@ def extract_abox_via_llm(doc_text, entities, ontology_iri, prefix, gold=None):
         numeric_codes = {c for e in entities for t in (e.tables or []) for c in ((t or {}).get("num_columns") or {})}
     system = ABOX_SYSTEM.replace("<structure>", structure)
     try:
-        data = _call_llm(doc_text, prefix, key, base, model, system=system)
+        data = _call_llm(doc_text, prefix, key, base, model, system=system, timeout=ABOX_LLM_TIMEOUT)
     except Exception:
         return None
     if not isinstance(data, dict) or not isinstance(data.get("records"), list):
@@ -591,6 +634,7 @@ def extract_abox_via_llm(doc_text, entities, ontology_iri, prefix, gold=None):
             return None
         rec.pop("entity_key", None)
         rec["_root"] = root_key
+        rec.setdefault("source", "llm")
         if not rec.get(root.id_field):
             return None
         result.append(rec)

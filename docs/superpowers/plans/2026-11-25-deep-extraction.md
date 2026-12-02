@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: 使用 superpowers:executing-plans 逐任务实现（无 git 仓库，文件即记录）。步骤用 `- [ ]` 跟踪。
 
-> **状态：Task 1–5 全部完成。** 后端 `python -m unittest discover -s tests` 86/86 通过；前端 `npm run build` 通过。
+> **状态：Task 1–5 全部完成，另含 Task 5 收尾增强（见文末）。** 后端 `python -m unittest discover -s tests` 119/119 通过；前端 `npm run build` 通过。
 
 **Goal:** 在上一轮多根抽取基础上，把抽取模型升级为任意深度的“根 → 子 → 孙”嵌套树，并支持子表按外键列拆分到对应父记录；同时补上缺 key 一直被搁置的 LLM 实例（ABox）语义抽取。
 
@@ -102,6 +102,19 @@
 - [ ] **Step 2: 运行确认失败**
 - [ ] **Step 3: 实现 LLM 实例抽取 + 数值强转 + 结构校验；接入 pipeline 兜底**
 - [ ] **Step 4: 运行确认通过**
+
+## Task 5 收尾增强（2026-12-02）
+
+在 Task 5 基础上做了一批工程化收尾，保持 opt-in 语义不变：
+
+- LLM ABox 补全改为“按文档先规划、再有界并发批量执行”，`ABOX_MAX_WORKERS=3`，避免逐文档串行阻塞流水线。
+- 新增 30s 短超时（`ABOX_LLM_TIMEOUT`），与 schema 抽取的长超时隔离。
+- 超大文档（超过 `ABOX_MAX_SOURCE_CHARS`）跳过 LLM 兜底并标记 `llm_skipped`，不硬拖慢主流程。
+- LLM 记录补齐 `source: "llm"`；按文档输出 `roots`/`segments` 与来源状态（`ok`/`llm`/`no_entity`/`llm_skipped`/`skipped_gold`）。
+- 规则名在包内强制唯一，校验明细类目标规则优先加“（校验明细）”后缀。
+- 前端统计卡拆分“本体 schema / 实例抽取结果”两组，来源文档状态展示“已识别 N 个主体、M 个子项 / LLM / 未识别 / 文档过大跳过”。
+
+Test: `backend/tests/test_pipeline_abox.py`（新增）与 `backend/tests/test_features.py::test_llm_to_package_dedupes_rule_names`。
 
 ## 最终回归
 

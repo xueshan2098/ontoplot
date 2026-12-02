@@ -2,6 +2,7 @@
 
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from rdflib import Graph
@@ -23,6 +24,11 @@ for _s in (sys.stdout, sys.stderr):
             _s.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
             pass
+
+
+ABOX_MAX_CHARS = 8000
+ABOX_MAX_SOURCE_CHARS = 100_000
+ABOX_MAX_WORKERS = 3
 
 
 def merge_wells(wells, root_id_field="well_id", child_id_field="stage_no"):
@@ -82,10 +88,78 @@ def _blocks_text(blocks) -> str:
     return "\n".join(lines)
 
 
-def _llm_abox_fallback(blocks, entities, pkg):
+def _llm_abox_fallback(text, entities, pkg):
     from .llm import extract_abox_via_llm
 
-    return extract_abox_via_llm(_blocks_text(blocks), entities, pkg.ontology_iri, pkg.prefix, gold=pkg.schema) or []
+    return extract_abox_via_llm(text, entities, pkg.ontology_iri, pkg.prefix, gold=pkg.schema) or []
+
+
+def _plan_abox(recs, blocks, use_llm_abox):
+    """决定单个文档是否走 LLM 补全，并返回截断后的文本。
+
+    仅当：勾选了 LLM 补全、规则抽取没有产出实例、且文档文本不超过跳过阈值时才调用 LLM。
+    返回 (llm_text, llm_skipped)；llm_text 为 None 表示不调用 LLM。
+    """
+    if not use_llm_abox or recs:
+        return None, False
+    text = _blocks_text(blocks)
+    if len(text) > ABOX_MAX_SOURCE_CHARS:
+        return None, True
+    return text[:ABOX_MAX_CHARS], False
+
+
+def _run_llm_abox_batch(tasks, entities, pkg, max_workers=ABOX_MAX_WORKERS):
+    """有界并发地执行 LLM 实例补全，返回 {任务序号: 记录列表}。"""
+    if not tasks:
+        return {}
+
+    def _run(task):
+        idx, text = task
+        return idx, _llm_abox_fallback(text, entities, pkg)
+
+    results = {}
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        for idx, recs in executor.map(_run, tasks):
+            results[idx] = recs
+    return results
+
+
+def _accept_records(recs, roots_by_key, child_keys, wells):
+    """把通过根实体校验的记录追加到 wells，返回 (采纳主体数, 子项总数)。"""
+    roots = 0
+    segments = 0
+    for rec in recs:
+        root = roots_by_key.get(rec.get("_root"))
+        if root is None or not rec.get(root.id_field):
+            continue
+        wells.append(rec)
+        roots += 1
+        segments += sum(len(rec.get(k, [])) for k in child_keys)
+    return roots, segments
+
+
+def _finalize_documents(plan, llm_results, roots_by_key, child_keys):
+    """按文档生成最终来源状态：只有实际采纳了根主体的文档才算“已识别”。"""
+    wells = []
+    doc_count = 0
+    source_docs = []
+    for idx, item in enumerate(plan):
+        if item["skip_gold"]:
+            source_docs.append({"name": item["name"], "status": "skipped_gold"})
+            continue
+        recs = item["recs"]
+        if not recs and item["llm_text"] is not None and not item["llm_skipped"]:
+            recs = llm_results.get(idx) or []
+        roots, segments = _accept_records(recs, roots_by_key, child_keys, wells)
+        if roots == 0:
+            status = "llm_skipped" if item["llm_skipped"] else "no_entity"
+            source_docs.append({"name": item["name"], "status": status})
+            continue
+        doc_count += 1
+        used_llm = bool(not item["recs"] and item["llm_text"] is not None and not item["llm_skipped"])
+        status = "llm" if used_llm else "ok"
+        source_docs.append({"name": item["name"], "status": status, "roots": roots, "segments": segments})
+    return wells, doc_count, source_docs
 
 
 def run(
@@ -101,7 +175,6 @@ def run(
     gold = pkg.schema
     doc_dir = Path(doc_dir or DEFAULT_DOC_DIR)
 
-    wells = []
     files = []
     for ext in SUPPORTED_EXT:
         files.extend(doc_dir.glob(f"*{ext}"))
@@ -110,36 +183,33 @@ def run(
     entities = normalize_extraction(pkg.extraction)
     roots_by_key = {e.key: e for e in entities if e.root}
     child_keys = [e.key for e in entities if not e.root]
-    doc_count = 0
-    source_docs = []
+
+    plan = []
     for f in files:
         if f.resolve() == gold_path:
-            source_docs.append({"name": f.name, "status": "skipped_gold"})
+            plan.append({"name": f.name, "skip_gold": True})
             continue
         blocks = parse_document(f)
         recs = extract_entities(blocks, f.name, entities)
-        llm_used = False
-        if use_llm_abox:
-            from .llm import merge_abox_records
+        llm_text, llm_skipped = _plan_abox(recs, blocks, use_llm_abox)
+        plan.append(
+            {
+                "name": f.name,
+                "skip_gold": False,
+                "recs": recs,
+                "llm_text": llm_text,
+                "llm_skipped": llm_skipped,
+            }
+        )
 
-            llm_recs = _llm_abox_fallback(blocks, entities, pkg)
-            if not recs:
-                recs = llm_recs
-                llm_used = bool(recs)
-            elif llm_recs:
-                recs = merge_abox_records(recs, llm_recs, entities)
-                llm_used = True
-        if not recs:
-            source_docs.append({"name": f.name, "status": "no_entity"})
-            continue  # 无法识别主体（如数据字典/参考表），跳过
-        doc_count += 1
-        for rec in recs:
-            root = roots_by_key.get(rec.get("_root"))
-            if root is None or not rec.get(root.id_field):
-                continue
-            wells.append(rec)
-            child_total = sum(len(rec.get(k, [])) for k in child_keys)
-            source_docs.append({"name": f.name, "status": "llm" if llm_used else "ok", "segments": child_total})
+    pending = [
+        (idx, item["llm_text"])
+        for idx, item in enumerate(plan)
+        if not item["skip_gold"] and item["llm_text"] is not None
+    ]
+    llm_results = _run_llm_abox_batch(pending, entities, pkg) if pending else {}
+
+    wells, doc_count, source_docs = _finalize_documents(plan, llm_results, roots_by_key, child_keys)
 
     wells, conflicts = merge_records(wells, entities)
     graph = build_ontology(gold, wells if include_abox else None, pkg.ontology_iri, entities, version=pkg.version)

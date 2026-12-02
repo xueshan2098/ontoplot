@@ -1,4 +1,4 @@
-# 本体建模智能平台（MVP）
+# 本体语义建模平台OntoPlot
 
 通用“引擎 + 领域包”架构：领域包（JSON，含本体 schema + 抽取配置）驱动引擎，把业务文档解析、抽取、生成对齐到该领域的 OWL 本体，并输出 SHACL 校验形状、校验报告，支持 SPARQL 查询与检索。内置压裂全周期领域包作为参考实现。
 
@@ -6,7 +6,7 @@
 
 - 引擎（`backend/app/`）：文档解析 → 抽取 → OWL/SHACL/报告生成 → 查询/检索。不绑定具体领域。
 - 领域包（JSON）：`id / name / ontology_iri / prefix` + `schema`（类/属性/关系/规则/动作）+ `extraction`（表格定位与列映射等抽取配置）。
-- 参考领域包示例：[data/examples/frac_domain_package.json](D:\APP\dgpp004\data\examples\frac_domain_package.json)。把它改名、替换 schema 与 extraction，即为新领域包。
+- 参考领域包示例：[data/examples/frac_domain_package.json](D:\APP\ontoplot\data\examples\frac_domain_package.json)。把它改名、替换 schema 与 extraction，即为新领域包。
 
 ## 目录结构
 
@@ -36,9 +36,9 @@ scripts/inspect_docs.py 文档结构检查脚本
 依赖：Python 3.11+，`pip install -r backend/requirements.txt`。
 
 ```powershell
-cd D:\APP\dgpp004\backend
+cd D:\APP\ontoplot\backend
 python -m app.pipeline            # 内置压裂领域包 + 默认文档目录
-python -m app.pipeline --domain-package D:\APP\dgpp004\data\examples\frac_domain_package.json --doc-dir <你的文档目录>
+python -m app.pipeline --domain-package D:\APP\ontoplot\data\examples\frac_domain_package.json --doc-dir <你的文档目录>
 ```
 
 输出到 `backend/output/`：`<领域id>_ontology.owl`、`<领域id>_ontology.ttl`、`<领域id>_shapes.ttl`、`<领域id>_intermediate.json`、`<领域id>_report.json`。
@@ -46,7 +46,7 @@ python -m app.pipeline --domain-package D:\APP\dgpp004\data\examples\frac_domain
 ## 启动 Web 服务
 
 ```powershell
-cd D:\APP\dgpp004\backend
+cd D:\APP\ontoplot\backend
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -70,7 +70,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 前端（需 Node.js + `npm install`）：
 
 ```powershell
-cd D:\APP\dgpp004\frontend
+cd D:\APP\ontoplot\frontend
 npm install
 npm run dev
 ```
@@ -83,8 +83,8 @@ npm run dev
 |---|---|
 | FRAC_DOC_DIR | `D:\APP\压裂文档资料` |
 | FRAC_GOLD_FILE | `D:\APP\压裂文档资料\压裂全周期本体语义模型文档—20260825.xlsx` |
-| FRAC_DATA_DIR | `D:\APP\dgpp004\data` |
-| FRAC_OUTPUT_DIR | `D:\APP\dgpp004\backend\output` |
+| FRAC_DATA_DIR | `D:\APP\ontoplot\data` |
+| FRAC_OUTPUT_DIR | `D:\APP\ontoplot\backend\output` |
 | FRAC_ONTOLOGY_IRI | `https://example.org/ont/frac` |
 | LLM_API_KEY | 未设置（LLM 通道关闭） |
 | FRAC_LLM_BASE_URL | `https://api.openai.com/v1` |
@@ -114,7 +114,7 @@ LLM 与 Embedding 的 key 也可写入 `data/llm_config.json`（`api_key`、`bas
 仓库已用 `main` 分支初始化并完成首次提交。若尚未配置提交者身份：
 
 ```powershell
-cd D:\APP\dgpp004
+cd D:\APP\ontoplot
 git config user.name "你的名字"
 git config user.email "你的邮箱"
 ```

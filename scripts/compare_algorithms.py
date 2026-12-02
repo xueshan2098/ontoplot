@@ -21,7 +21,7 @@ from app.docio import SUPPORTED_EXT, parse_document
 from app.docxio import Para, Table
 from app.gold import GoldClass, GoldField, GoldObjectProperty, GoldRelation
 
-DOC_DIR = Path("D:/APP/dgpp004/data/uploads/drill")
+DOC_DIR = Path("D:/APP/ontoplot/data/uploads/drill")
 DOMAIN = "drill"
 NAME = "钻井工程"
 

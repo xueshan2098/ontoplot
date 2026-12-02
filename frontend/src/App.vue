@@ -129,7 +129,7 @@ const running = ref(false)
 const includeAbox = ref(true)
 const useLlmAbox = ref(false)
 const error = ref('')
-const sourceDocs = ref<{ name: string; status: string; segments?: number }[]>([])
+const sourceDocs = ref<{ name: string; status: string; roots?: number; segments?: number }[]>([])
 const docDir = ref('')
 
 const DEFAULT_SPARQL =
@@ -329,6 +329,7 @@ const generating = ref(false)
 const calibrating = ref(false)
 const genMsg = ref('')
 const genResult = ref('')
+const genSample = ref('')
 const calMsg = ref('')
 const calOk = ref(false)
 const calDomainId = ref('')
@@ -374,6 +375,9 @@ const statLabels: Record<string, string> = {
   total_fields: '属性总数'
 }
 
+const schemaStatKeys = ['classes', 'data_properties', 'relations', 'rules', 'actions', 'swrl_rules'] as const
+const instanceStatKeys = ['documents', 'populated_fields', 'triples', 'shacl_conforms'] as const
+
 const populatedCoverage = computed(() => {
   if (!validate.value) return []
   return Object.entries(validate.value.coverage)
@@ -393,13 +397,30 @@ const availableVersions = computed(() => {
   return [...new Set(list)]
 })
 
-async function post<T>(url: string, body: unknown): Promise<T> {
+const FETCH_TIMEOUT_MS = 180_000
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 0): Promise<Response> {
+  const controller = new AbortController()
+  const timer = timeoutMs > 0 ? window.setTimeout(() => controller.abort(), timeoutMs) : undefined
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } catch (e) {
+    if (controller.signal.aborted) {
+      throw new Error(`请求超时（超过 ${Math.round(timeoutMs / 1000)} 秒未响应）`)
+    }
+    throw new Error('无法连接后端服务，请确认后端已在 http://127.0.0.1:8000 启动')
+  } finally {
+    if (timer !== undefined) window.clearTimeout(timer)
+  }
+}
+
+async function post<T>(url: string, body: unknown, timeoutMs = 0): Promise<T> {
   const full = `${API}${url}`
-  const res = await fetch(full, {
+  const res = await fetchWithTimeout(full, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
-  })
+  }, timeoutMs)
   if (!res.ok) {
     let detail = res.statusText
     try {
@@ -413,13 +434,13 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return (await res.json()) as T
 }
 
-async function put<T>(url: string, body: unknown): Promise<T> {
+async function put<T>(url: string, body: unknown, timeoutMs = 0): Promise<T> {
   const full = `${API}${url}`
-  const res = await fetch(full, {
+  const res = await fetchWithTimeout(full, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
-  })
+  }, timeoutMs)
   if (!res.ok) {
     let detail = res.statusText
     try {
@@ -433,13 +454,13 @@ async function put<T>(url: string, body: unknown): Promise<T> {
   return (await res.json()) as T
 }
 
-async function requestJson<T>(url: string, method: string, body?: unknown): Promise<T> {
+async function requestJson<T>(url: string, method: string, body?: unknown, timeoutMs = 0): Promise<T> {
   const full = `${API}${url}`
-  const res = await fetch(full, {
+  const res = await fetchWithTimeout(full, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body)
-  })
+  }, timeoutMs)
   if (!res.ok) {
     let detail: unknown = res.statusText
     try {
@@ -454,13 +475,26 @@ async function requestJson<T>(url: string, method: string, body?: unknown): Prom
   return (await res.json()) as T
 }
 
+function sourceDocLabel(s: { status: string; roots?: number; segments?: number }): string {
+  if (s.status === 'ok' || s.status === 'llm') {
+    const roots = s.roots ?? 0
+    const segs = s.segments ?? 0
+    const body = `已识别 ${roots} 个主体` + (segs > 0 ? `、${segs} 个子项` : '')
+    return s.status === 'llm' ? `LLM ${body}` : body
+  }
+  if (s.status === 'no_entity') return '未识别出主体'
+  if (s.status === 'llm_skipped') return '文档过大，已跳过 LLM 补全'
+  return '金标文件已跳过'
+}
+
 async function runPipeline() {
   running.value = true
   error.value = ''
   try {
-    const data = await post<{ stats: Stats; source_docs: { name: string; status: string; segments?: number }[]; doc_dir: string }>(
+    const data = await post<{ stats: Stats; source_docs: { name: string; status: string; roots?: number; segments?: number }[]; doc_dir: string }>(
       '/api/v1/pipeline/run',
-      { domain_id: currentDomain.value, include_abox: includeAbox.value, use_llm_abox: useLlmAbox.value }
+      { domain_id: currentDomain.value, include_abox: includeAbox.value, use_llm_abox: useLlmAbox.value },
+      FETCH_TIMEOUT_MS
     )
     stats.value = data.stats
     sourceDocs.value = data.source_docs
@@ -946,6 +980,7 @@ async function generatePackage() {
   generating.value = true
   genMsg.value = ''
   genResult.value = ''
+  genSample.value = ''
   try {
     const data = await post<{ id: string; name: string; mode: string; saved_to: string; schema: Record<string, number> }>(
       '/api/v1/domains/generate',
@@ -957,6 +992,7 @@ async function generatePackage() {
     active.value = 'candidates'
     candMsg.value = `已生成候选「${data.name}」，请勾选保留的类与属性后保存或驳回。`
     await openCandidate(data.id)
+    genSample.value = JSON.stringify(activeCandidate.value, null, 2)
   } catch (e) {
     genMsg.value = `生成失败：${String(e)}`
   } finally {
@@ -1440,7 +1476,7 @@ watch(ontoSearch, () => {
           <path d="M4 11l8 4 8-4" />
           <path d="M4 15l8 4 8-4" />
         </svg>
-        <h1 class="title">本体建模智能平台</h1>
+<h1 class="title">本体语义建模平台OntoPlot</h1>
       </div>
       <p class="tagline">领域业务文档 → 本体抽取 → OWL / SHACL / SPARQL</p>
     </header>
@@ -1505,30 +1541,42 @@ watch(ontoSearch, () => {
             <button class="btn primary" :disabled="running" @click="runPipeline">{{ running ? '处理中…' : '运行流水线' }}</button>
             <button class="btn" :disabled="running" @click="runValidate">执行校验</button>
           </div>
-          <table v-if="stats" class="stats">
-            <tbody>
-              <tr v-for="(value, key) in stats" :key="key">
-                <td>{{ statLabels[key] ?? key }}</td>
-                <td>
-                  <template v-if="key === 'shacl_conforms'">
-                    <span class="badge" :class="value ? 'ok' : 'warn'">{{ value ? '通过' : '未通过' }}</span>
-                  </template>
-                  <template v-else-if="key === 'populated_fields'">{{ value }} / {{ stats.total_fields }}</template>
-                  <template v-else>{{ value }}</template>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div v-if="stats">
+            <h3>本体 schema</h3>
+            <table class="stats">
+              <tbody>
+                <tr v-for="key in schemaStatKeys" :key="key">
+                  <td>{{ statLabels[key] }}</td>
+                  <td>{{ stats[key] }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <h3>实例抽取结果</h3>
+            <table class="stats">
+              <tbody>
+                <tr v-for="key in instanceStatKeys" :key="key">
+                  <td>{{ statLabels[key] }}</td>
+                  <td>
+                    <template v-if="key === 'shacl_conforms'">
+                      <span class="badge" :class="stats[key] ? 'ok' : 'warn'">{{ stats[key] ? '通过' : '未通过' }}</span>
+                    </template>
+                    <template v-else-if="key === 'populated_fields'">{{ stats[key] }} / {{ stats.total_fields }}</template>
+                    <template v-else>{{ stats[key] }}</template>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <template v-if="sourceDocs.length">
             <h3>本次处理的文档（来源：{{ docDir }}）</h3>
-            <table class="stats">
+            <table class="stats source-docs">
               <thead><tr><th>文件名</th><th>状态</th></tr></thead>
               <tbody>
                 <tr v-for="s in sourceDocs" :key="s.name">
                   <td>{{ s.name }}</td>
                   <td>
-                    <span class="badge" :class="s.status === 'ok' ? 'ok' : 'warn'">
-                      {{ s.status === 'ok' ? `已识别（${s.segments} 项）` : s.status === 'no_entity' ? '未识别出主体' : '金标文件已跳过' }}
+                    <span class="badge" :class="s.status === 'ok' || s.status === 'llm' ? 'ok' : 'warn'">
+                      {{ sourceDocLabel(s) }}
                     </span>
                   </td>
                 </tr>
@@ -1950,7 +1998,7 @@ watch(ontoSearch, () => {
             <button class="btn primary" :disabled="generating" @click="generatePackage">{{ generating ? '生成中…' : '生成领域包' }}</button>
           </div>
           <p v-if="genMsg" class="hint">{{ genMsg }}</p>
-          <table v-if="genDocs.length" class="stats">
+          <table v-if="genDocs.length" class="stats source-docs">
             <thead><tr><th>已上传文档（{{ genDocs.length }}）</th><th>大小</th><th>操作</th></tr></thead>
             <tbody>
               <tr v-for="d in genDocs" :key="d.name">
@@ -1977,8 +2025,8 @@ watch(ontoSearch, () => {
           <pre v-if="genResult" class="schema-sample">{{ genResult }}</pre>
 
           <template v-if="genResult">
-            <h3>{{ currentDomainLabel }} 领域包 · 本体 schema 样例（供参考）</h3>
-            <pre v-if="packageSample" class="schema-sample">{{ packageSample }}</pre>
+            <h3>{{ (genDomainName.trim() || genDomainId.trim() || currentDomainLabel) }} 领域包 · 本体 schema 样例</h3>
+            <pre v-if="genSample" class="schema-sample">{{ genSample }}</pre>
           </template>
 
         </section>
@@ -2024,7 +2072,7 @@ watch(ontoSearch, () => {
             </tbody>
           </table>
 
-          <h3>{{ currentDomainLabel }} 领域包 · 本体 schema 样例（供参考）</h3>
+          <h3>{{ currentDomainLabel }} 领域包 · 本体 schema 样例</h3>
           <pre v-if="packageSample" class="schema-sample">{{ packageSample }}</pre>
           <p v-else class="hint">加载中…</p>
           <div class="actions">
@@ -2560,6 +2608,12 @@ code {
 .stats td:first-child {
   font-weight: 600;
   width: 160px;
+}
+.source-docs td {
+  white-space: nowrap;
+}
+.source-docs td:first-child {
+  width: auto;
 }
 .summary {
   display: flex;

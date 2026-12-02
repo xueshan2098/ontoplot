@@ -32,7 +32,7 @@ from .owlview import list_owl_files, parse_owl_summary
 from .reasoner import EXTERNAL_PROFILES, filter_invalid_triples, reason_external, reason_in_memory
 from .search import build_concept_index, embed_items_cached, search_concepts
 
-app = FastAPI(title="本体建模智能平台", version="0.3.0")
+app = FastAPI(title="本体语义建模平台OntoPlot", version="0.3.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

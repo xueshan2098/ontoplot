@@ -231,6 +231,44 @@ class TestLlmCandidates(unittest.TestCase):
         self.assertEqual(f.confidence, 0.9)
         self.assertEqual(f.source, "doc1")
 
+    def test_llm_to_package_dedupes_rule_names(self):
+        data = {
+            "name": "t",
+            "classes": [
+                {"iri": "t:WellInfo", "zh": "井基础信息", "confidence": 0.8, "source": "doc"},
+                {"iri": "t:RuleCheckDetail", "zh": "规则校验明细", "confidence": 0.8, "source": "doc"},
+            ],
+            "data_properties": [],
+            "object_properties": [],
+            "relations": [],
+            "rules": [
+                {
+                    "rid": "R1",
+                    "name": "井号唯一",
+                    "rule_type": "组合判断",
+                    "logic": "井号不得重复",
+                    "output": "通过/问题",
+                    "target_class": "t:WellInfo",
+                    "inputs": [],
+                },
+                {
+                    "rid": "R2",
+                    "name": "井号唯一",
+                    "rule_type": "组合判断",
+                    "logic": "井号不得重复",
+                    "output": "问题数、判定",
+                    "target_class": "t:RuleCheckDetail",
+                    "inputs": [],
+                },
+            ],
+            "actions": [],
+        }
+        pkg = llm._llm_to_package(data, "t", "t", ONT)
+        names = [r.name for r in pkg.schema.rules]
+        self.assertEqual(len(names), 2)
+        self.assertEqual(len(set(names)), 2)
+        self.assertIn("井号唯一（校验明细）", names)
+
     def test_approve_candidates_stamps_approved_and_saves(self):
         pkg = DomainPackage("t2", "测试2", ONT, "t2", _schema(), {})
         for c in pkg.schema.classes:
