@@ -2081,11 +2081,9 @@ watch(ontoSearch, () => {
           <div class="actions">
             <button class="btn small" @click="pickOwlFile">选择owl本体文件</button>
             <span v-if="owlFileSelected" class="hint">已加载：{{ owlFileSelected }}</span>
+            <span v-else class="hint">←请先选择 OWL 本体文件</span>
           </div>
           <OntologyGraph v-if="owlFileSelected && intermediate" :data="intermediate" :domain-id="currentDomain" @saved="refreshOntology" />
-          <div v-else class="actions">
-            <p class="hint">←请先选择 OWL 本体文件</p>
-          </div>
         </section>
 
         <section v-else-if="active === 'domains_new'" class="panel" aria-labelledby="panel-domains-new">
