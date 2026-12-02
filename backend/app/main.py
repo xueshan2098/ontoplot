@@ -27,6 +27,7 @@ from .domain import (
     rollback_version,
     save_package,
 )
+from .eval_history import compare_snapshots, list_snapshots, save_snapshot
 from .health import assess_health
 from .owlview import list_owl_files, parse_owl_summary
 from .reasoner import EXTERNAL_PROFILES, filter_invalid_triples, reason_external, reason_in_memory
@@ -925,11 +926,27 @@ def evaluate_domain(payload: dict | None = None):
         (result["evaluation"] or {}).get("uncovered_fields", []),
         doc_dir=doc_dir,
     )
+    snapshot = save_snapshot(result["domain"], result["evaluation"], result["stats"], version=pkg.version)
     return {
         "domain": result["domain"],
         "evaluation": result["evaluation"],
         "stats": result["stats"],
+        "snapshot": snapshot,
+        "history": list_snapshots(result["domain"]),
         "calibration_suggestions": suggestions,
     }
+
+
+@app.get("/api/v1/evaluate/snapshots")
+def evaluate_snapshots(domain_id: str):
+    return list_snapshots(domain_id)
+
+
+@app.get("/api/v1/evaluate/snapshots/compare")
+def evaluate_snapshots_compare(domain_id: str, a: str, b: str):
+    try:
+        return compare_snapshots(domain_id, a, b)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="快照不存在")
 
 
