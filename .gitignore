@@ -36,3 +36,6 @@ Thumbs.db
 
 # Codex 本地状态
 .codex/
+
+# superpowers 本地工作区
+.superpowers/
