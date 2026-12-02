@@ -1012,32 +1012,57 @@ async function removeEntity(kind: OntoTab, key: string) {
 }
 
 const searchQ = ref('')
-const searchMode = ref<'vector' | 'concept'>('vector')
+const searchMode = ref<'vector' | 'concept' | 'nlq'>('vector')
 const searchResults = ref<{ id: string; kind: string; label: string; score?: number }[]>([])
 const searchMsg = ref('')
 const searching = ref(false)
+const nlqSparql = ref('')
+const nlqResult = ref<{ type?: string; result?: boolean; vars?: string[]; rows?: Record<string, string>[] } | null>(null)
+const nlqMsg = ref('')
 
 async function runSearch() {
   if (!searchQ.value.trim()) return
   searching.value = true
   searchMsg.value = ''
+  nlqSparql.value = ''
+  nlqResult.value = null
+  nlqMsg.value = ''
+  searchResults.value = []
   try {
-    const data = await post<{
-      mode: string
-      engine?: string
-      fallback_reason?: string
-      results: { id: string; kind: string; label: string; score?: number }[]
-    }>('/api/v1/search', {
-      q: searchQ.value.trim(),
-      mode: searchMode.value,
-      domain_id: currentDomain.value,
-      top_k: 10
-    })
-    searchResults.value = data.results
-    if (data.engine) {
-      searchMsg.value = data.engine === 'llm' ? '检索引擎：向量（LLM Embedding）' : '检索引擎：本地近似检索'
+    if (searchMode.value === 'nlq') {
+      const data = await post<{
+        engine: string
+        sparql?: string
+        result?: { type?: string; result?: boolean; vars?: string[]; rows?: Record<string, string>[] }
+        results?: { id: string; kind: string; label: string; score?: number }[]
+        fallback_reason?: string
+      }>('/api/v1/nlq', {
+        q: searchQ.value.trim(),
+        domain_id: currentDomain.value
+      })
+      if (data.sparql) nlqSparql.value = data.sparql
+      if (data.result) nlqResult.value = data.result
+      if (data.results) searchResults.value = data.results
+      if (data.engine === 'llm' && data.sparql) searchMsg.value = '已生成 SPARQL 并执行'
+      if (data.fallback_reason) nlqMsg.value = `已降级为语义检索（${data.fallback_reason}）`
+    } else {
+      const data = await post<{
+        mode: string
+        engine?: string
+        fallback_reason?: string
+        results: { id: string; kind: string; label: string; score?: number }[]
+      }>('/api/v1/search', {
+        q: searchQ.value.trim(),
+        mode: searchMode.value,
+        domain_id: currentDomain.value,
+        top_k: 10
+      })
+      searchResults.value = data.results
+      if (data.engine) {
+        searchMsg.value = data.engine === 'llm' ? '检索引擎：向量（LLM Embedding）' : '检索引擎：本地近似检索'
+      }
+      if (data.fallback_reason) searchMsg.value += `（${data.fallback_reason}）`
     }
-    if (data.fallback_reason) searchMsg.value += `（${data.fallback_reason}）`
   } catch (e) {
     searchMsg.value = String(e)
     searchResults.value = []
@@ -1999,6 +2024,7 @@ watch(ontoSearch, () => {
             <select v-model="searchMode" class="owl-select" aria-label="检索模式">
               <option value="vector">向量语义</option>
               <option value="concept">概念匹配</option>
+              <option value="nlq">自然语言→SPARQL</option>
             </select>
             <button class="btn small primary" :disabled="searching" @click="runSearch">
               {{ searching ? '检索中…' : '检索' }}
@@ -2006,6 +2032,19 @@ watch(ontoSearch, () => {
             <button class="btn small" :disabled="!owlSummary" @click="exportOwlExcel">导出Excel</button>
           </div>
           <p v-if="searchMsg" class="hint">{{ searchMsg }}</p>
+          <p v-if="nlqMsg" class="hint">{{ nlqMsg }}</p>
+          <pre v-if="nlqSparql" class="result">{{ nlqSparql }}</pre>
+          <table v-if="nlqResult && nlqResult.vars && nlqResult.rows" class="stats">
+            <thead><tr><th v-for="v in nlqResult.vars" :key="v">{{ v }}</th></tr></thead>
+            <tbody>
+              <tr v-for="(row, i) in nlqResult.rows" :key="i">
+                <td v-for="v in nlqResult.vars" :key="v">{{ row[v] ?? '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-if="nlqResult && nlqResult.type === 'ask'" class="ask-badge" :class="nlqResult.result ? 'ask-true' : 'ask-false'">
+            {{ nlqResult.result ? '是（True）' : '否（False）' }}
+          </p>
           <table v-if="searchResults.length" class="stats">
             <thead><tr><th>类型</th><th>标识</th><th>名称</th><th>相似度</th></tr></thead>
             <tbody>
