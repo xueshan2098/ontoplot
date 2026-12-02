@@ -1606,7 +1606,6 @@ watch(ontoSearch, () => {
               </tbody>
             </table>
           </template>
-          <p v-else class="hint">点击“运行流水线”查看统计。</p>
         </section>
 
         <section v-else-if="active === 'validate'" class="panel" aria-labelledby="panel-validate">
@@ -1823,6 +1822,7 @@ watch(ontoSearch, () => {
           <div class="actions">
             <button class="btn small" @click="pickOwlFile">选择owl本体文件</button>
             <span v-if="owlFileSelected" class="hint">已加载：{{ owlFileSelected }}</span>
+            <span v-else class="hint">请先选择 OWL 本体文件。</span>
           </div>
           <div class="actions search-row">
             <input
@@ -1992,9 +1992,6 @@ watch(ontoSearch, () => {
             <p v-if="ontoEditError" class="error">{{ ontoEditError }}</p>
 
           </template>
-          <div v-else class="actions">
-            <p class="hint">请先选择 OWL 本体文件。</p>
-          </div>
         </section>
 
         <section v-else-if="active === 'ontology_graph'" class="panel" aria-labelledby="panel-graph">
@@ -2011,8 +2008,7 @@ watch(ontoSearch, () => {
         </section>
 
         <section v-else-if="active === 'domains_new'" class="panel" aria-labelledby="panel-domains-new">
-          <p class="desc desc-title">新建领域包（上传文档，LLM 自动抽取领域本体生成原始的候审领域包）</p>
-          <p class="desc">上传文档到目标领域，再用 LLM 自动抽取类/属性/关系/规则/动作生成领域包；未配置 LLM key 时降级为启发式草案。</p>
+          <p class="desc desc-title">新建领域包（上传文档，LLM 自动抽取文档内容生成原始的候审领域包）</p>
           <div class="row">
             <input v-model="genDomainId" placeholder="领域ID（如 reservior）" aria-label="生成领域ID" />
             <input v-model="genDomainName" placeholder="领域名称（如 油藏工程）" aria-label="生成领域名称" />
@@ -2097,7 +2093,7 @@ watch(ontoSearch, () => {
             </tbody>
           </table>
 
-          <h3>{{ currentDomainLabel }} 领域包 · 本体 schema 样例</h3>
+          <h3>{{ currentDomainLabel }} 领域包 · 本体 schema</h3>
           <pre v-if="packageSample" class="schema-sample">{{ packageSample }}</pre>
           <p v-else class="hint">加载中…</p>
           <div class="actions">
