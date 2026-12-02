@@ -165,26 +165,42 @@ def build_ontology(gold, wells=None, ontology_iri=ONTOLOGY_IRI, entities=None, v
         if datatype == "xsd:integer":
             try:
                 lit = Literal(int(float(s)), datatype=XSD.integer)
-            except ValueError:
-                lit = Literal(s)
+            except (TypeError, ValueError):
+                return
         elif datatype == "xsd:decimal":
             try:
                 lit = Literal(float(s), datatype=XSD.decimal)
-            except ValueError:
-                lit = Literal(s, datatype=XSD.string)
+            except (TypeError, ValueError):
+                return
         else:
             lit = Literal(s, datatype=DATATYPE_URIS.get(datatype, XSD.string))
         g.add((subj, URIRef(frac[code]), lit))
 
     field_codes = {f.code for f in gold.attributes}
+    field_by_code = {f.code: f for f in gold.attributes}
+    emitted_dp = set()
     entities = entities or []
     children_by_parent: dict = {}
     for e in entities:
         if not e.root and e.parent:
             children_by_parent.setdefault(e.parent, []).append(e)
 
+    def _id_valid(entity, value):
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return False
+        field = field_by_code.get(entity.id_field)
+        if field is not None and field.datatype in ("xsd:decimal", "xsd:integer"):
+            try:
+                float(str(value))
+            except (TypeError, ValueError):
+                return False
+        return True
+
     def emit(entity, record, parent_iri, parent_local):
-        cid = _safe_id(record.get(entity.id_field) or "")
+        id_value = record.get(entity.id_field)
+        if not _id_valid(entity, id_value):
+            return
+        cid = _safe_id(id_value)
         local = (entity.prefix or "doc_") + cid if parent_local is None else (
             parent_local + ("_s" if entity.key == "segments" else "_" + entity.key) + cid
         )
@@ -194,6 +210,10 @@ def build_ontology(gold, wells=None, ontology_iri=ONTOLOGY_IRI, entities=None, v
             g.add((parent_iri, URIRef(frac[entity.link_property]), inst))
         for k, v in record.items():
             if k in field_codes and v not in (None, ""):
+                code_uri = URIRef(frac[k])
+                if (inst, code_uri) in emitted_dp:
+                    continue
+                emitted_dp.add((inst, code_uri))
                 add_dp(inst, k, v)
         for child in children_by_parent.get(entity.key, []):
             for crec in record.get(child.key) or []:
