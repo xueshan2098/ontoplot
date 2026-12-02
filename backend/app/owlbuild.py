@@ -1,5 +1,6 @@
 """用 rdflib 构建本体 OWL，命名空间与建模结构均由领域包决定。"""
 
+from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 
 from rdflib import Graph, Literal, Namespace, URIRef
@@ -169,8 +170,8 @@ def build_ontology(gold, wells=None, ontology_iri=ONTOLOGY_IRI, entities=None, v
                 return
         elif datatype == "xsd:decimal":
             try:
-                lit = Literal(float(s), datatype=XSD.decimal)
-            except (TypeError, ValueError):
+                lit = Literal(Decimal(s), datatype=XSD.decimal)
+            except (InvalidOperation, TypeError, ValueError):
                 return
         else:
             lit = Literal(s, datatype=DATATYPE_URIS.get(datatype, XSD.string))

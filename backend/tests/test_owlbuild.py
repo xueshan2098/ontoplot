@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 import unittest
+from decimal import Decimal
 
 from rdflib import RDF, URIRef
+from pyshacl import validate
 
 from app.extract import normalize_extraction
 from app.gold import GoldClass, GoldField, GoldObjectProperty, GoldStandard
 from app.owlbuild import build_ontology
+from app.shaclbuild import build_shacl
 
 ONT = "https://example.org/ont/t"
 
@@ -110,6 +113,16 @@ class OwlBuildDefensiveTests(unittest.TestCase):
         seg = _iri("doc_W1_seg2")
         self.assertIn((seg, RDF.type, _iri("Segment")), g)
         self.assertEqual(len(list(g.objects(seg, _iri("net_fluid")))), 1)
+
+    def test_decimal_literal_is_typed_decimal_and_passes_shacl(self):
+        gold, entities = _schema()
+        wells = [{"_root": "well", "well_id": "W1", "depth": 100.0}]
+        g = build_ontology(gold, wells, ONT, entities)
+        lit = next(g.objects(_iri("doc_W1"), _iri("depth")))
+        self.assertIsInstance(lit.toPython(), Decimal)
+        shapes = build_shacl(gold, ONT)
+        conforms, _, _ = validate(g, shacl_graph=shapes, inference="none")
+        self.assertTrue(conforms)
 
 
 if __name__ == "__main__":
